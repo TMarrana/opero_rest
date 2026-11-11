@@ -314,6 +314,17 @@
   .campo-input {
     @apply block w-full min-h-toque rounded-xl border border-neutro-300 bg-superficie px-4 py-2.5 text-sm text-carvao shadow-campo transition-colors duration-150 placeholder:text-neutro-500 hover:border-neutro-500 focus:border-floresta focus:outline-none focus:ring-4 focus:ring-floresta-100;
   }
+  /* Listas pendentes: a seta nativa do Chrome fica colada à direita e, com a
+     altura mínima e o padding, o texto fica encostado ao topo. Seta própria,
+     a 0,875rem da borda, e altura fixa com a linha da altura da caixa, para o
+     texto e a seta ficarem ao centro em todos os browsers. */
+  select.campo-input:not([multiple]):not([size]) {
+    @apply h-12 cursor-pointer appearance-none truncate py-0 pr-11 leading-[2.875rem];
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%236E675B' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+    background-size: 1.25rem 1.25rem;
+  }
   input[type="checkbox"],
   input[type="radio"] {
     accent-color: rgb(var(--cor-floresta));

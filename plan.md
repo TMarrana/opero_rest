@@ -1,7 +1,7 @@
 # Opero Rest — Plano de Implementação do MVP
 
 > Backoffice personalizado para restaurantes.
-> Fonte: `plano-mvp-clickup-backoffice-restaurantes.docx` (AT — produto; TM — desenvolvimento).
+> Fonte: `docs/plano-mvp-clickup-backoffice-restaurantes.docx` (AT — produto; TM — desenvolvimento).
 > Este documento é a tradução desse plano para engenharia. Decisões técnicas: TM.
 
 ---

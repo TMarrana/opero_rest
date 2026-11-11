@@ -378,6 +378,23 @@ class TestAppColaborador:
         assert f'href="{reverse("staff:home")}"' in html
         assert "A minha app" in html
 
+    def test_so_o_superutilizador_ve_o_admin_no_menu_da_conta(self, client, admin_user, restaurant):
+        """O admin do Django não separa grupos: a ligação é só da equipa Opero."""
+        dono = User.objects.create_user(
+            email="dono@tasca.pt", password="segredo-de-teste-123", organization=restaurant.organization,
+            is_group_admin=True,
+        )
+        for conta in (admin_user, dono):
+            client.force_login(conta)
+            html = client.get(reverse("dashboard:home")).content.decode()
+            assert f'href="{reverse("admin:index")}"' not in html
+        admin_user.is_staff = admin_user.is_superuser = True
+        admin_user.save()
+        client.force_login(admin_user)
+        html = client.get(reverse("dashboard:home")).content.decode()
+        assert f'href="{reverse("admin:index")}"' in html
+        assert "Admin da plataforma" in html
+
     def test_staff_app_has_no_mark_button(self, client, marta, staff_user):
         client.force_login(staff_user)
         corpo = client.get(reverse("staff:home")).content.decode()

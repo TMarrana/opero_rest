@@ -16,7 +16,6 @@ media/
 # Ferramentas locais
 /tools/tailwindcss.exe
 /tools/tailwindcss
-/tools/cloudflared.exe
 
 # IDE / SO
 .idea/
@@ -32,3 +31,12 @@ htmlcov/
 /re-factorial/
 /re-factorial-handoff-*.zip
 /saft-teste/
+
+# Maquetas do brainstorming (superpowers)
+/.superpowers/
+
+# Video de lancamento gerado pelo /brag
+/brag-output/
+
+# Configuracao local do MCP do PyCharm (porta desta maquina)
+/.mcp.json
