@@ -34,11 +34,16 @@ def avisar_css_desatualizado(app_configs, **kwargs):
     if not settings.DEBUG:
         return []
     base = Path(settings.BASE_DIR)
+    # Os mesmos ficheiros que o `content` do tailwind.config.js: uma classe
+    # nova numa view ou no app.js também obriga a recompilar.
     fontes = [
-        base / "templates",
         base / "static" / "src" / "input.css",
         base / "tailwind.config.js",
-        *base.glob("*/templates"),
+        base / "templates",
+        base / "static" / "js" / "app.js",
+        *base.glob("core/templatetags/*.py"),
+        *base.glob("*/forms.py"),
+        *base.glob("*/*views.py"),
     ]
     if not css_desatualizado(base / "static" / "css" / "app.css", fontes):
         return []

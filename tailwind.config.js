@@ -7,7 +7,6 @@ const base = (nome) => `rgb(var(--cor-${nome}) / <alpha-value>)`;
 module.exports = {
   content: [
     "./templates/**/*.html",
-    "./**/templates/**/*.html",
     "./static/js/app.js",
     "./core/templatetags/*.py",
     "./*/forms.py",

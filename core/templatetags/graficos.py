@@ -136,7 +136,7 @@ def linha_precos(pontos, unidade="", rotulo="Evolução do preço"):
             f'<path d="{caminho}" fill="none" class="stroke-floresta" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
         )
     for (x, y), p in zip(pts, pontos):
-        dica = f"{p[0]:%d/%m/%Y}: {_preco(p[1])}{' / ' + unidade if unidade else ''} · {p[2]}"
+        dica = f"{p[0]:%d/%m/%Y}: {preco(p[1])}{' / ' + unidade if unidade else ''} · {p[2]}"
         # Anel da cor da superfície à volta do ponto, e área de toque maior.
         partes.append(
             f'<g><title>{escape(dica)}</title>'
@@ -153,12 +153,7 @@ def linha_precos(pontos, unidade="", rotulo="Evolução do preço"):
     return mark_safe("".join(partes))
 
 
-def _preco(valor):
-
-    return preco(valor)
-
-
 def _extremos(precos):
     if max(precos) == min(precos):
-        return _preco(max(precos))
-    return f"{_preco(max(precos))} máx. · {_preco(min(precos))} mín."
+        return preco(max(precos))
+    return f"{preco(max(precos))} máx. · {preco(min(precos))} mín."

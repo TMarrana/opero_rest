@@ -20,6 +20,7 @@ from django.utils import timezone
 from django.views import View
 
 from attendance.models import BreakType
+from core import permissions
 from core.mixins import ManagerRequiredMixin
 from core.models import WorkArea
 from shifts.models import ShiftTemplate
@@ -90,12 +91,12 @@ SECOES = {
 }
 
 
-def _secao(slug, request=None):
+def _secao(slug, request):
     try:
         secao = SECOES[slug]
     except KeyError:
         raise Http404 from None
-    if request is not None and secao.so_admin and request.role != "ADMIN":
+    if secao.so_admin and request.role not in permissions.ADMIN:
         raise PermissionDenied
     return secao
 
@@ -127,7 +128,7 @@ class ConfigHomeView(ManagerRequiredMixin, View):
         secoes = [
             (s, s.model.objects.filter(restaurant=restaurant).count())
             for s in SECOES.values()
-            if not s.so_admin or request.role == "ADMIN"
+            if not s.so_admin or request.role in permissions.ADMIN
         ]
         return render(request, "manage/config/inicio.html", {"secoes": secoes})
 
