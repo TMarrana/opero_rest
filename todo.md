@@ -1,7 +1,7 @@
 # O que falta do lado do TM
 
 > Tirado do `plan.md` a 2026-10-26, depois da Fase 13. Só tem o que precisa de ti: decisões, conversas, testes à mão e infraestrutura. O código que falta escrever está nas fases do plano.
-> Marca `- [x]` à medida que fechares, e passa a decisão para o `plan.md` (secção 12 e Notas de desvio).
+> Marca `- [x]` à medida que fechares, e passa a decisão para o `plan.md` (secção 12) e para as Notas de desvio (`docs/historico/registo.md`).
 
 ## 1. Decidir com a AT
 
