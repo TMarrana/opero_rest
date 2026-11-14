@@ -79,15 +79,18 @@ class TestQuiosqueAcesso:
             assert nome not in corpo
         assert tablet.get(reverse("kiosk:codigo", args=[alheio.pk])).status_code == 404
 
-    def test_cookie_antigo_sem_modo_conta_como_partilhado(self, client, manager, marta):
-        client.cookies[DEVICE_COOKIE] = signing.dumps({"por": manager.pk}, salt=DEVICE_COOKIE)
-        resp = client.get(reverse("kiosk:inicio"))
-        assert resp.status_code == 200
-        assert "Marta Silva" in resp.content.decode()
-
-    def test_cookie_antigo_de_telemovel_pessoal_nao_abre_o_quiosque(self, client, manager, marta):
-        client.cookies[DEVICE_COOKIE] = signing.dumps({"por": manager.pk, "partilhado": False}, salt=DEVICE_COOKIE)
+    @pytest.mark.parametrize("antigo", [{"por": 1}, {"por": 1, "partilhado": False}, {"partilhado": True, "area": None}])
+    def test_cookie_antigo_sem_casa_tem_de_ser_ativado_de_novo(self, client, manager, marta, antigo):
+        """Os cookies de antes da Fase 7 e os do modo pessoal não trazem a casa."""
+        antigo = {**antigo, "por": manager.pk} if "por" in antigo else antigo
+        client.cookies[DEVICE_COOKIE] = signing.dumps(antigo, salt=DEVICE_COOKIE)
         assert client.get(reverse("kiosk:inicio")).status_code == 403
+
+    def test_cookie_do_tablet_so_leva_a_casa_e_a_area(self, client, manager, restaurant):
+        client.force_login(manager)
+        resp = client.post(reverse("accounts:dispositivo"))
+        info = signing.loads(resp.cookies[DEVICE_COOKIE].value, salt=DEVICE_COOKIE)
+        assert info == {"restaurante": restaurant.pk, "area": None}
 
     def test_pagina_do_dispositivo_sem_modo_pessoal(self, client, manager):
         client.force_login(manager)

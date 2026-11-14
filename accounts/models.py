@@ -77,12 +77,6 @@ class User(AbstractUser):
         linhas = self.memberships.filter(restaurant__is_active=True).select_related("restaurant")
         return {m.restaurant: m.role for m in sorted(linhas, key=lambda m: m.restaurant.name)}
 
-    @property
-    def is_backoffice(self):
-        """Tem acesso ao backoffice em pelo menos uma casa (a vista staff é
-        para todos)."""
-        return tem_backoffice(self.casas())
-
 
 BACKOFFICE_ROLES = {User.Role.ADMIN, User.Role.MANAGER, User.Role.STOCK}
 

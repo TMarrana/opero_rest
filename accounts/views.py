@@ -71,8 +71,9 @@ class AddressView(View):
     def post(self, request):
         if not settings.OPERO_BASE_DOMAIN:
             return redirect("accounts:login")
-        valor = request.POST.get("endereco", "").strip().lower()
-        valor = valor.removesuffix("." + settings.OPERO_BASE_DOMAIN).split("//")[-1]
+        # Aceita o que se copia da barra do browser: https://tasca.opero.pt/
+        valor = request.POST.get("endereco", "").strip().lower().split("//")[-1].rstrip("/")
+        valor = valor.removesuffix("." + settings.OPERO_BASE_DOMAIN)
         grupo = Organization.objects.filter(subdomain=valor, is_active=True).first() if valor else None
         if grupo is None:
             contexto = {
@@ -130,12 +131,9 @@ class SetPasswordView(LoginRequiredMixin, View):
 
 
 def device_info(request):
-    """Conteúdo do cookie de dispositivo, ou None se não houver, for
-    inválido ou for de um telemóvel pessoal. Desde a Fase 7 só se pica no
-    tablet partilhado: um cookie antigo do modo pessoal deixa de abrir o
-    quiosque. Os cookies anteriores ao modo quiosque não trazem
-    `partilhado` e contam como partilhados. Os anteriores à Fase 7 não
-    trazem o restaurante, que se tira de quem ativou."""
+    """Casa e área do tablet ({"restaurante", "area"}), ou None se não
+    houver cookie, for inválido ou não trouxer a casa. Um cookie de antes da
+    Fase 7 não traz a casa: o tablet tem de ser ativado de novo."""
     valor = request.COOKIES.get(DEVICE_COOKIE)
     if not valor:
         return None
@@ -143,14 +141,9 @@ def device_info(request):
         info = signing.loads(valor, salt=DEVICE_COOKIE, max_age=DEVICE_MAX_AGE)
     except signing.BadSignature:
         return None
-    if not info.get("partilhado", True):
+    if not info.get("restaurante"):
         return None
-    restaurante = info.get("restaurante")
-    if restaurante is None and info.get("por"):
-        from accounts.models import User
-
-        restaurante = User.objects.filter(pk=info["por"]).values_list("restaurant_id", flat=True).first()
-    return {"area": info.get("area"), "restaurante": restaurante}
+    return {"area": info.get("area"), "restaurante": info["restaurante"]}
 
 
 def device_work_area(request):
@@ -184,12 +177,7 @@ class DeviceActivateView(ManagerRequiredMixin, View):
         resp = redirect("accounts:dispositivo")
         area = self._areas(request).filter(pk=request.POST.get("area") or None).first()
         valor = signing.dumps(
-            {
-                "por": request.user.pk,
-                "partilhado": True,
-                "area": area.pk if area else None,
-                "restaurante": request.restaurant.pk,
-            },
+            {"restaurante": request.restaurant.pk, "area": area.pk if area else None},
             salt=DEVICE_COOKIE,
         )
         resp.set_cookie(

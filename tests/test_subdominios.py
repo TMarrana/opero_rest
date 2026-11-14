@@ -117,6 +117,12 @@ class TestDominioSemGrupo:
         resp = client.post(reverse("accounts:endereco"), {"endereco": f"tasca-do-teste.{BASE}"}, HTTP_HOST=BASE)
         assert resp["Location"] == f"http://tasca-do-teste.{BASE}/conta/entrar/"
 
+    @pytest.mark.parametrize("escrito", [f"tasca-do-teste.{BASE}/", f"https://tasca-do-teste.{BASE}/", "tasca-do-teste/"])
+    def test_endereco_copiado_do_browser_com_barra_no_fim(self, client, restaurant, escrito):
+        resp = client.post(reverse("accounts:endereco"), {"endereco": escrito}, HTTP_HOST=BASE)
+        assert resp.status_code == 302
+        assert resp["Location"] == f"http://tasca-do-teste.{BASE}/conta/entrar/"
+
     def test_endereco_errado(self, client, restaurant):
         resp = client.post(reverse("accounts:endereco"), {"endereco": "nao-existe"}, HTTP_HOST=BASE)
         assert resp.status_code == 400

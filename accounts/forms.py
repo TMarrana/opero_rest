@@ -30,11 +30,11 @@ def _chave(email, request):
 
 
 class LoginForm(AuthenticationForm):
-    """Login do backoffice: email + password. PIN é outro caminho (Fase 3)."""
+    """Login por email e palavra-passe, para a gestão e para a app. O código
+    de ponto só existe no quiosque e nunca abre sessão (Fase 7)."""
 
     error_messages = {
         "invalid_login": "Email ou palavra-passe errados. Verifique e tente de novo.",
-        "inactive": "Esta conta está desativada. Fale com o gerente.",
         "bloqueado": (
             "Demasiadas tentativas. Espere 15 minutos ou peça ao gerente "
             "uma palavra-passe provisória."
