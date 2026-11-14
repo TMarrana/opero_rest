@@ -11,11 +11,12 @@ from core.models import TimeStampedModel
 def unresolved_limit():
     """Horas a partir das quais uma entrada sem saída fica por resolver
     (R-013). Valor provisório em configuração, a decidir com a AT."""
-    return datetime.timedelta(hours=getattr(settings, "ATTENDANCE_UNRESOLVED_HOURS", 14))
+    return datetime.timedelta(hours=settings.ATTENDANCE_UNRESOLVED_HOURS)
 
 
 def shift_margin():
-    return datetime.timedelta(hours=getattr(settings, "SHIFT_UNRESOLVED_MARGIN_HOURS", 4))
+    """Com turno publicado, horas depois do fim previsto (Fase 6)."""
+    return datetime.timedelta(hours=settings.SHIFT_UNRESOLVED_MARGIN_HOURS)
 
 
 def _planned_end():

@@ -1,20 +1,20 @@
 from django import forms
 
-_DADOS = {"class": "campo-input font-dados", "type": "datetime-local"}
-_FMT = ["%Y-%m-%dT%H:%M"]
+_FMT = "%Y-%m-%dT%H:%M"  # o valor de um <input type="datetime-local">
+
+
+def _datahora(label, **kwargs):
+    return forms.DateTimeField(
+        label=label,
+        widget=forms.DateTimeInput(attrs={"class": "campo-input font-dados", "type": "datetime-local"}, format=_FMT),
+        input_formats=[_FMT],
+        **kwargs,
+    )
 
 
 class EntryCorrectionForm(forms.Form):
-    check_in = forms.DateTimeField(
-        label="Entrada", widget=forms.DateTimeInput(attrs=_DADOS, format="%Y-%m-%dT%H:%M"), input_formats=_FMT
-    )
-    check_out = forms.DateTimeField(
-        label="Saída",
-        required=False,
-        widget=forms.DateTimeInput(attrs=_DADOS, format="%Y-%m-%dT%H:%M"),
-        input_formats=_FMT,
-        help_text="Deixe vazio se o turno ainda está aberto.",
-    )
+    check_in = _datahora("Entrada")
+    check_out = _datahora("Saída", required=False, help_text="Deixe vazio se o turno ainda está aberto.")
     # Opcional para o gerente: o seu nome e a hora ficam sempre no
     # histórico. Só o colaborador tem de dizer porquê ao pedir uma correção.
     reason = forms.CharField(
@@ -29,12 +29,8 @@ class CorrectionRequestForm(forms.Form):
     """Pedido de correção do colaborador: entrada e saída propostas e o
     motivo, que vai para o gerente."""
 
-    check_in = forms.DateTimeField(
-        label="Entrada", widget=forms.DateTimeInput(attrs=_DADOS, format="%Y-%m-%dT%H:%M"), input_formats=_FMT
-    )
-    check_out = forms.DateTimeField(
-        label="Saída", widget=forms.DateTimeInput(attrs=_DADOS, format="%Y-%m-%dT%H:%M"), input_formats=_FMT
-    )
+    check_in = _datahora("Entrada")
+    check_out = _datahora("Saída")
     note = forms.CharField(
         label="Motivo",
         max_length=200,

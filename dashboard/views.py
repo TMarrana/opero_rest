@@ -11,9 +11,10 @@ from django.views import View
 from django.views.generic import TemplateView
 
 from accounts.models import BACKOFFICE_ROLES
+from attendance import desvios
 from attendance.models import CorrectionRequest, MonthClose, TimeEntry
 from attendance.month import month_range, previous_month
-from attendance.selectors import desvios_do_dia, overlapping_entries, workers_for_month
+from attendance.selectors import overlapping_entries, workers_for_month
 from core import permissions
 from core.middleware import SESSION_KEY
 from core.mixins import GroupAdminRequiredMixin, RoleRequiredMixin
@@ -183,7 +184,7 @@ def turnos_de_hoje(request, agora=None):
                 "turnos": previstos,
                 "registos": do_dia,
                 "estado": estado,
-                "desvios": [d for d in desvios_do_dia(previstos, do_dia, agora) if d != "Sem marcação"],
+                "desvios": [d for d in desvios.textos(previstos, do_dia, agora) if d != "Sem marcação"],
             }
         )
     sem_turno = [

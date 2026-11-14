@@ -7,7 +7,6 @@ from core import exports
 from core.utils import workers_scope
 from workers.models import Worker
 
-from . import desvios
 from .models import TimeEntry
 from .month import month_range, previous_month
 from .services import overlapping
@@ -90,8 +89,3 @@ def tabela_registos(restaurant, inicio, fim):
         formatos=[exports.TEXTO, exports.TEXTO, exports.DATA, exports.DATAHORA, exports.DATAHORA, exports.HORAS, exports.HORAS],
     )
 
-
-def desvios_do_dia(turnos, registos, agora):
-    """Planeado contra realizado, em frases (ver `attendance.desvios`):
-    cada registo compara-se com o turno com que coincide."""
-    return desvios.textos(turnos, registos, agora)
