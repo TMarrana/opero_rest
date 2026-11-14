@@ -27,7 +27,7 @@ from django.utils import timezone
 
 from attendance.month import month_range
 
-from .models import ConsumptionLine, ConsumptionSettings, InternalConsumption, StockMovement
+from .models import ConsumptionLine, ConsumptionSettings, InternalConsumption, Item, StockMovement
 from .services import register_movement
 
 CENT = Decimal("0.01")
@@ -129,7 +129,7 @@ def register_consumption(*, restaurant, worker, reason, day, lines, user, note="
                 origin=StockMovement.Origin.CONSUMO,
             )
             # O custo lê-se depois do lock do movimento, o do momento.
-            custo, stock = item.__class__.objects.values_list("reference_cost", "current_stock").get(pk=item.pk)
+            custo, stock = Item.objects.values_list("reference_cost", "current_stock").get(pk=item.pk)
             if stock < 0:
                 consumo.negativos.append((item, stock))
             ConsumptionLine.objects.create(

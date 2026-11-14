@@ -60,7 +60,7 @@ class ItemListView(StockRequiredMixin, TemplateView):
         ctx["items"] = qs
         ctx["categorias"] = restaurant_scope(self.request, Category.objects.all())
         ctx["contador_baixo"] = _contador_baixo(self.request)
-        # Só as vendas deixam o stock negativo (Fase 14): por contar.
+        # Só as vendas e os consumos internos deixam o stock negativo (Fases 12 e 14): por contar.
         ctx["contador_negativo"] = restaurant_scope(self.request, Item.objects.filter(current_stock__lt=0)).count()
         ctx["pode_transferir"] = _outras_casas(self.request).exists()
         ctx["filtros"] = {
@@ -204,6 +204,8 @@ class TransferView(StockRequiredMixin, View):
         form = contexto["form"]
         if form.is_valid():
             try:
+                # Na mesma transação: um artigo novo criado no destino não fica
+                # lá se a transferência falhar.
                 with transaction.atomic():
                     transfer_stock(
                         source_item=contexto["item"],

@@ -12,6 +12,7 @@ from attendance.forms import CorrectionRequestForm
 from attendance.models import CorrectionRequest
 from attendance.services import request_correction
 from core.mixins import StaffViewMixin
+from core.utils import data_do_texto
 from vacations.forms import VacationRequestForm
 from vacations.models import BlockedPeriod
 from vacations.services import balance, can_cancel, cancel_request, create_request
@@ -385,7 +386,7 @@ class StaffConsumptionFormView(StaffViewMixin, View):
     def post(self, request, pk=None):
         from core.utils import parse_decimal
         from inventory import consumption as servico
-        from inventory.consumption_views import avisar_resultado, dia_de
+        from inventory.consumption_views import avisar_resultado
         from inventory.models import Item
 
         worker = _worker_for(request.user)
@@ -402,7 +403,7 @@ class StaffConsumptionFormView(StaffViewMixin, View):
             campos = dict(
                 worker=worker,
                 reason=motivo,
-                day=dia_de(dados.get("dia", "")),
+                day=data_do_texto(dados.get("dia")),
                 lines=servico.parse_lines(dados, artigos, parse_decimal),
                 user=request.user,
                 note=dados.get("nota", "").strip()[:200],

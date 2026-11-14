@@ -20,7 +20,7 @@ from attendance.month import month_start, next_month, previous_month
 from core import exports, permissions
 from core.formatos import quantidade
 from core.mixins import AdminRequiredMixin, ManagerRequiredMixin, StockRequiredMixin
-from core.utils import parse_decimal, restaurant_scope, workers_scope
+from core.utils import data_do_texto, parse_decimal, restaurant_scope, workers_scope
 from workers.models import Worker
 
 from . import consumption as servico
@@ -89,13 +89,6 @@ def avisar_resultado(request, consumo):
             request,
             f"Stock negativo: {artigos}.",
         )
-
-
-def dia_de(valor):
-    try:
-        return datetime.date.fromisoformat(valor)
-    except ValueError:
-        return None
 
 
 def _mes(request):
@@ -228,7 +221,7 @@ class ConsumptionCreateView(ManagerRequiredMixin, View):
             campos = dict(
                 worker=self._pessoa(request, dados.get("pessoa", "")),
                 reason=dados.get("motivo", ""),
-                day=dia_de(dados.get("dia", "")),
+                day=data_do_texto(dados.get("dia")),
                 lines=servico.parse_lines(dados, artigos, parse_decimal),
                 user=request.user,
                 note=dados.get("nota", "").strip()[:200],

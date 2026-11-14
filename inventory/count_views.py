@@ -81,7 +81,8 @@ class CountSheetView(StockRequiredMixin, View):
             for chave, texto in request.POST.items():
                 if not chave.startswith("contado_") or not texto.strip():
                     continue
-                pk = int(chave.removeprefix("contado_"))
+                pk = id_do_texto(chave.removeprefix("contado_"))
+                pk = int(pk) if pk else None
                 if pk not in artigos:
                     continue
                 valores[pk] = texto
