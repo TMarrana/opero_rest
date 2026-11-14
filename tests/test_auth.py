@@ -191,3 +191,16 @@ class TestLimiteLogin:
         r = client.post(self.URL, {"username": "gerente@tasca.pt", "password": "segredo-de-teste-123"})
         form = r.context["form"]
         assert form.non_field_errors() and not form.errors.get("username")
+
+
+@pytest.mark.parametrize("pagina", ["workers:novo", "inventory:novo", "inventory:categorias", "dashboard:home"])
+def test_conta_sem_acesso_a_nenhuma_casa_nao_grava_nada(client, pagina):
+    """Um Admin sem casa (ainda sem acessos) não chega às views: o perfil na
+    casa ativa é None e os mixins recusam, antes de qualquer gravação."""
+    from django.contrib.auth import get_user_model
+
+    sem_casa = get_user_model().objects.create_user(
+        email="sem-casa@tasca.pt", password="segredo-de-teste-123", role="ADMIN"
+    )
+    client.force_login(sem_casa)
+    assert client.post(reverse(pagina), {"name": "X", "full_name": "X"}).status_code == 403
