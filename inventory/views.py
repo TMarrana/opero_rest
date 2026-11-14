@@ -119,9 +119,6 @@ class ItemFormView(StockRequiredMixin, View):
     def post(self, request, pk=None):
         item = self._get_item(request, pk)
         restaurant = request.restaurant
-        if restaurant is None:
-            messages.error(request, "Ainda não há restaurante configurado. Crie-o no admin primeiro.")
-            return redirect("inventory:lista")
         form = ItemForm(request.POST, instance=item, restaurant=restaurant)
         if not form.is_valid():
             return render(request, "manage/inventory/form.html", {"form": form, "item": item})
@@ -291,9 +288,6 @@ class CategoryListView(StockRequiredMixin, View):
 
     def post(self, request):
         restaurant = request.restaurant
-        if restaurant is None:
-            messages.error(request, "Ainda não há restaurante configurado. Crie-o no admin primeiro.")
-            return redirect("inventory:categorias")
         form = CategoryForm(request.POST)
         if form.is_valid():
             duplicada = (
