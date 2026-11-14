@@ -173,6 +173,22 @@ class TestImportacao:
         with pytest.raises(ValidationError, match="já foi importado"):
             _importar(casa, manager)
 
+    @pytest.mark.parametrize(
+        "antes,depois",
+        [
+            (b"<TaxPercentage>", b"<TaxPercentage>treze"),
+            (b"<LineNumber>", b"<LineNumber>x"),
+            (b"<TotalCredit>", b"<TotalCredit>x"),
+        ],
+    )
+    def test_numero_estragado_no_ficheiro_da_mensagem_e_nao_erro(self, casa, manager, antes, depois):
+        """Um valor que não é número num campo do SAF-T recusa o ficheiro com
+        uma mensagem para o gerente, em vez de rebentar a importação."""
+        conteudo = sintetico.gerar(nif=NIF, documentos=_docs(), inicio=INICIO, fim=FIM).replace(antes, depois, 1)
+        with pytest.raises(ValidationError, match="não é um número"):
+            import_saft(restaurant=casa, upload=SimpleUploadedFile("saft.xml", conteudo), user=manager)
+        assert not SalesDocument.objects.exists()
+
     def test_totais_de_controlo_diferentes_assinalados(self, casa, manager):
         conteudo = sintetico.gerar(nif=NIF, documentos=_docs(), inicio=INICIO, fim=FIM).replace(
             b"<TotalCredit>", b"<TotalCredit>1", 1
