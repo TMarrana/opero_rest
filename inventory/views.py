@@ -6,7 +6,6 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F, ProtectedError, Q
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils.dateparse import parse_date
 from django.views import View
 from django.views.generic import TemplateView
 
@@ -14,7 +13,7 @@ from core import exports
 from core.formatos import quantidade
 from core.mixins import StockRequiredMixin
 from core.models import Restaurant
-from core.utils import restaurant_scope
+from core.utils import data_do_texto, id_do_texto, restaurant_scope
 
 from .forms import CategoryForm, ItemForm, MovementForm, TransferForm
 from .models import Category, Item, StockMovement
@@ -49,7 +48,7 @@ class ItemListView(StockRequiredMixin, TemplateView):
         ctx = super().get_context_data(**kwargs)
         qs = restaurant_scope(self.request, Item.objects.select_related("category"))
         q = self.request.GET.get("q", "").strip()
-        categoria = self.request.GET.get("categoria", "")
+        categoria = id_do_texto(self.request.GET.get("categoria"))
         if q:
             qs = qs.filter(Q(name__icontains=q) | Q(notes__icontains=q))
         if categoria:
@@ -235,9 +234,9 @@ class HistoryView(StockRequiredMixin, TemplateView):
             StockMovement.objects.select_related("item", "created_by"),
             field="item__restaurant",
         )
-        artigo = self.request.GET.get("artigo", "")
-        de = parse_date(self.request.GET.get("de", "") or "")
-        ate = parse_date(self.request.GET.get("ate", "") or "")
+        artigo = id_do_texto(self.request.GET.get("artigo"))
+        de = data_do_texto(self.request.GET.get("de"))
+        ate = data_do_texto(self.request.GET.get("ate"))
         if artigo:
             qs = qs.filter(item_id=artigo)
         if de:

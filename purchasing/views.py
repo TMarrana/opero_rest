@@ -18,7 +18,7 @@ from django.views import View
 from attendance.month import month_start, next_month, previous_month
 from core import exports
 from core.mixins import StockRequiredMixin
-from core.utils import restaurant_scope
+from core.utils import id_do_texto, restaurant_scope
 from inventory.models import Item
 from sales.templatetags.vendas import campo_preco
 
@@ -240,7 +240,9 @@ class ReceiveView(StockRequiredMixin, View):
         if pk is not None:
             encomenda = get_object_or_404(_orders(request), pk=pk)
             return encomenda, encomenda.supplier
-        fornecedor = _suppliers(request).filter(pk=request.GET.get("fornecedor") or request.POST.get("fornecedor")).first()
+        fornecedor = (
+            _suppliers(request).filter(pk=id_do_texto(request.GET.get("fornecedor") or request.POST.get("fornecedor")) or None).first()
+        )
         return None, fornecedor
 
     def _linhas(self, request, encomenda, fornecedor, dados=None):

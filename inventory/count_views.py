@@ -13,7 +13,7 @@ from django.views import View
 
 from attendance.month import month_range, next_month, previous_month
 from core.mixins import StockRequiredMixin
-from core.utils import parse_decimal, restaurant_scope
+from core.utils import id_do_texto, parse_decimal, restaurant_scope
 
 from . import counts
 from .consumption_views import _mes
@@ -45,7 +45,7 @@ class CountSheetView(StockRequiredMixin, View):
 
     def _artigos(self, request):
         qs = restaurant_scope(request, Item.objects.filter(is_active=True)).select_related("category")
-        categoria = request.GET.get("categoria") or request.POST.get("categoria") or ""
+        categoria = id_do_texto(request.GET.get("categoria") or request.POST.get("categoria"))
         if categoria:
             qs = qs.filter(category_id=categoria)
         if request.GET.get("negativos"):

@@ -31,6 +31,25 @@ def data(valor, formato):
     return texto
 
 
+def data_do_texto(texto):
+    """Uma data AAAA-MM-DD vinda do endereço, ou None se faltar, estiver mal
+    escrita ou não existir (31 de fevereiro): um link mexido à mão nunca dá
+    erro 500."""
+    from django.utils.dateparse import parse_date
+
+    try:
+        return parse_date(texto or "")
+    except ValueError:
+        return None
+
+
+def id_do_texto(texto):
+    """Um id vindo do endereço, ainda em texto (os templates comparam-no com
+    `pk|stringformat:"s"`), ou "" se não for um número."""
+    texto = str(texto or "").strip()
+    return texto if texto.isdigit() else ""
+
+
 def restaurant_scope(request, qs, field="restaurant"):
     """
     Restringe um queryset à casa ativa do pedido (Fase 9). Sem casa ativa

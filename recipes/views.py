@@ -16,7 +16,7 @@ from django.views import View
 
 from core import permissions
 from core.mixins import StockRequiredMixin
-from core.utils import parse_decimal, restaurant_scope
+from core.utils import id_do_texto, parse_decimal, restaurant_scope
 from inventory.models import Item
 from sales.models import PosProduct
 from sales.templatetags.vendas import campo, campo_preco
@@ -121,7 +121,7 @@ class RecipeFormView(StockRequiredMixin, View):
         ficha = self._ficha(request, pk)
         produto = None
         if ficha is None:
-            produto = restaurant_scope(request, PosProduct.objects.all()).filter(pk=request.GET.get("produto")).first()
+            produto = restaurant_scope(request, PosProduct.objects.all()).filter(pk=id_do_texto(request.GET.get("produto")) or None).first()
             dados = {
                 "nome": produto.description if produto else "",
                 "tipo": Recipe.Kind.PRATO,

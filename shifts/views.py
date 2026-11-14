@@ -3,16 +3,16 @@ import datetime
 from django import forms
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.dateparse import parse_date
 from django.views import View
 
 from core import exports
 from core.mixins import ManagerRequiredMixin
 from core.models import WorkArea
-from core.utils import workers_scope
+from core.utils import data_do_texto, id_do_texto, workers_scope
 from vacations.models import VacationRequest
 from workers.models import Worker
 
@@ -23,8 +23,15 @@ _HORA = {"class": "campo-input font-dados", "type": "time"}
 
 
 def _semana(request):
-    dia = parse_date(request.GET.get("semana") or request.POST.get("semana") or "") or timezone.localdate()
+    dia = data_do_texto(request.GET.get("semana") or request.POST.get("semana")) or timezone.localdate()
     return services.week_start(dia)
+
+
+def _dia_da_celula(texto):
+    dia = data_do_texto(texto)
+    if dia is None:
+        raise Http404
+    return dia
 
 
 def _url_semana(semana, area=""):
@@ -83,7 +90,7 @@ class PlannerView(ManagerRequiredMixin, View):
         restaurant = request.restaurant
         semana = _semana(request)
         dias = services.week_days(semana)
-        area = request.GET.get("area", "")
+        area = id_do_texto(request.GET.get("area"))
         formato = exports.formato_pedido(request)
         if formato:
             return exports.responder(
@@ -212,13 +219,13 @@ class CellView(ManagerRequiredMixin, View):
         return get_object_or_404(workers_scope(request, Worker.objects.all()), pk=pk)
 
     def get(self, request, worker, dia):
-        dia = parse_date(dia)
+        dia = _dia_da_celula(dia)
         return render(request, "partials/shifts/celula.html", self._contexto(request, self._worker(request, worker), dia))
 
     def post(self, request, worker, dia):
         restaurant = request.restaurant
         worker = self._worker(request, worker)
-        dia = parse_date(dia)
+        dia = _dia_da_celula(dia)
         acao = request.POST.get("acao")
         try:
             if acao == "turno":
@@ -271,7 +278,7 @@ class BulkView(ManagerRequiredMixin, View):
             restaurant=restaurant,
             template=form.cleaned_data["template"],
             workers=form.cleaned_data["workers"],
-            days=[parse_date(d) for d in form.cleaned_data["days"]],
+            days=[data_do_texto(d) for d in form.cleaned_data["days"]],
         )
         messages.success(request, f"{criados} turno(s) criado(s) em rascunho")
         return redirect(_url_semana(semana))
