@@ -15,7 +15,7 @@ from django.views.generic import TemplateView
 
 from core import exports
 from core.mixins import ManagerRequiredMixin
-from core.utils import data_do_texto, restaurant_scope, workers_scope
+from core.utils import data_do_texto, mes_do_texto, restaurant_scope, workers_scope
 from sales.services import dia_de_servico
 from shifts.models import Shift
 from workers.models import Worker
@@ -296,11 +296,7 @@ class CorrectionDecideView(ManagerRequiredMixin, View):
 
 def _mes_pedido(request):
     """Mês escolhido em ?mes=AAAA-MM; por defeito, o mês anterior."""
-    valor = request.GET.get("mes") or request.POST.get("mes") or ""
-    try:
-        return datetime.datetime.strptime(valor, "%Y-%m").date()
-    except ValueError:
-        return mes.previous_month(timezone.localdate())
+    return mes_do_texto(request.GET.get("mes") or request.POST.get("mes")) or mes.previous_month(timezone.localdate())
 
 
 @method_decorator(never_cache, name="dispatch")

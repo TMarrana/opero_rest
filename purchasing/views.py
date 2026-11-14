@@ -13,12 +13,13 @@ from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views import View
 
 from attendance.month import month_start, next_month, previous_month
 from core import exports
 from core.mixins import StockRequiredMixin
-from core.utils import id_do_texto, restaurant_scope
+from core.utils import id_do_texto, mes_do_texto, parse_decimal, restaurant_scope
 from inventory.models import Item
 from sales.templatetags.vendas import campo_preco
 
@@ -30,8 +31,6 @@ LINHAS_SEM_ENCOMENDA = 8
 
 
 def _suppliers(request):
-    if request.restaurant is None:
-        return Supplier.objects.none()
     return Supplier.objects.filter(organization_id=request.restaurant.organization_id)
 
 
@@ -63,7 +62,7 @@ class ShoppingListView(StockRequiredMixin, View):
         itens = {str(i.pk): i for i in _items(request)}
         try:
             linhas = [
-                (itens[chave[4:]], services.parse_decimal(valor, "A quantidade"), None)
+                (itens[chave[4:]], parse_decimal(valor, "A quantidade"), None)
                 for chave, valor in request.POST.items()
                 if chave.startswith("qtd-") and chave[4:] in itens
             ]
@@ -199,14 +198,14 @@ class OrderDetailView(StockRequiredMixin, View):
         linhas = {}
         for l in encomenda.lines.select_related("item"):
             linhas[l.item] = (
-                services.parse_decimal(request.POST.get(f"qtd-{l.item_id}"), f"A quantidade de {l.item}"),
-                services.parse_decimal(request.POST.get(f"preco-{l.item_id}"), f"O preço de {l.item}"),
+                parse_decimal(request.POST.get(f"qtd-{l.item_id}"), f"A quantidade de {l.item}"),
+                parse_decimal(request.POST.get(f"preco-{l.item_id}"), f"O preço de {l.item}"),
             )
         novo = itens.get(request.POST.get("novo_item", ""))
         if novo is not None:
             linhas[novo] = (
-                services.parse_decimal(request.POST.get("novo_qtd"), f"A quantidade de {novo}"),
-                services.parse_decimal(request.POST.get("novo_preco"), f"O preço de {novo}")
+                parse_decimal(request.POST.get("novo_qtd"), f"A quantidade de {novo}"),
+                parse_decimal(request.POST.get("novo_preco"), f"O preço de {novo}")
                 or SupplierItem.objects.filter(supplier=encomenda.supplier, item=novo).values_list("last_price", flat=True).first(),
             )
             if not linhas[novo][0]:
@@ -337,8 +336,8 @@ class ReceiveView(StockRequiredMixin, View):
                 valores.append(
                     (
                         l["item"],
-                        services.parse_decimal(l["qtd"], f"A quantidade de {l['item']}"),
-                        services.parse_decimal(l["preco"], f"O preço de {l['item']}"),
+                        parse_decimal(l["qtd"], f"A quantidade de {l['item']}"),
+                        parse_decimal(l["preco"], f"O preço de {l['item']}"),
                         l["linha"],
                     )
                 )
@@ -346,12 +345,12 @@ class ReceiveView(StockRequiredMixin, View):
         itens = {str(i.pk): i for i in _items(request)}
         for l in linhas:
             item = itens.get(str(l["item_id"]))
-            qtd = services.parse_decimal(l["qtd"], "A quantidade")
+            qtd = parse_decimal(l["qtd"], "A quantidade")
             if item is None:
                 if qtd:
                     raise ValidationError("Há uma quantidade numa linha sem artigo. Escolha o artigo.")
                 continue
-            valores.append((item, qtd, services.parse_decimal(l["preco"], f"O preço de {item}"), None))
+            valores.append((item, qtd, parse_decimal(l["preco"], f"O preço de {item}"), None))
         return valores
 
 
@@ -363,10 +362,7 @@ def _texto(valor):
 
 
 def _mes_pedido(request):
-    try:
-        return datetime.datetime.strptime(request.GET.get("mes", ""), "%Y-%m").date()
-    except ValueError:
-        return month_start(datetime.date.today())
+    return mes_do_texto(request.GET.get("mes")) or month_start(timezone.localdate())
 
 
 class ReceiptListView(StockRequiredMixin, View):
@@ -392,7 +388,7 @@ class ReceiptListView(StockRequiredMixin, View):
             {
                 "mes": mes,
                 "mes_anterior": previous_month(mes),
-                "mes_seguinte": next_month(mes) if next_month(mes) <= datetime.date.today() else None,
+                "mes_seguinte": next_month(mes) if next_month(mes) <= timezone.localdate() else None,
                 "por_fornecedor": services.by_supplier(linhas),
                 "total": sum((l.total() or 0 for l in linhas), 0),
                 "rececoes": rececoes,
@@ -522,7 +518,7 @@ class SupplierDetailView(StockRequiredMixin, View):
                     supplier=fornecedor,
                     item=item,
                     supplier_ref=request.POST.get("supplier_ref", "").strip()[:60],
-                    last_price=services.parse_decimal(request.POST.get("last_price"), "O preço"),
+                    last_price=parse_decimal(request.POST.get("last_price"), "O preço"),
                     preferred=bool(request.POST.get("preferred")),
                 )
                 messages.success(request, f"{item} guardado")

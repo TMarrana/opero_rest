@@ -43,6 +43,17 @@ def data_do_texto(texto):
         return None
 
 
+def mes_do_texto(texto):
+    """O primeiro dia do mês de um ?mes=AAAA-MM, ou None se faltar ou não
+    for um mês (2026-13)."""
+    import datetime
+
+    try:
+        return datetime.datetime.strptime(str(texto or ""), "%Y-%m").date()
+    except ValueError:
+        return None
+
+
 def id_do_texto(texto):
     """Um id vindo do endereço, ainda em texto (os templates comparam-no com
     `pk|stringformat:"s"`), ou "" se não for um número."""

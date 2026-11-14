@@ -5,7 +5,6 @@ consumos dos outros e os da casa é só do Gerente e do Admin (decidido a
 2026-11-04). Os próprios consumos, cada trabalhador regista-os na app do
 colaborador. As regras são do Admin.
 """
-import datetime
 
 from django import forms
 from django.contrib import messages
@@ -20,7 +19,7 @@ from attendance.month import month_start, next_month, previous_month
 from core import exports, permissions
 from core.formatos import quantidade
 from core.mixins import AdminRequiredMixin, ManagerRequiredMixin, StockRequiredMixin
-from core.utils import data_do_texto, parse_decimal, restaurant_scope, workers_scope
+from core.utils import data_do_texto, mes_do_texto, restaurant_scope, workers_scope
 from workers.models import Worker
 
 from . import consumption as servico
@@ -92,10 +91,7 @@ def avisar_resultado(request, consumo):
 
 
 def _mes(request):
-    try:
-        return datetime.datetime.strptime(request.GET.get("mes", ""), "%Y-%m").date()
-    except ValueError:
-        return month_start(timezone.localdate())
+    return mes_do_texto(request.GET.get("mes")) or month_start(timezone.localdate())
 
 
 class ConsumptionListView(StockRequiredMixin, View):
@@ -222,7 +218,7 @@ class ConsumptionCreateView(ManagerRequiredMixin, View):
                 worker=self._pessoa(request, dados.get("pessoa", "")),
                 reason=dados.get("motivo", ""),
                 day=data_do_texto(dados.get("dia")),
-                lines=servico.parse_lines(dados, artigos, parse_decimal),
+                lines=servico.parse_lines(dados, artigos),
                 user=request.user,
                 note=dados.get("nota", "").strip()[:200],
             )

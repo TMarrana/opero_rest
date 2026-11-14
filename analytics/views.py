@@ -6,7 +6,6 @@ internos, com a exportação para Excel e CSV.
 Só o Admin e o Gerente (os relatórios cruzam vendas e pessoas, secção 7).
 Comparar casas é só para o Admin do grupo; os outros veem a casa ativa.
 """
-import datetime
 from decimal import Decimal
 from urllib.parse import urlencode
 
@@ -19,6 +18,7 @@ from attendance.month import month_range, next_month, previous_month
 from core import exports, permissions
 from core.exports import EUROS, HORAS, NUMERO, PERCENTAGEM, Tabela
 from core.mixins import ManagerRequiredMixin, StockRequiredMixin
+from core.utils import data_do_texto, mes_do_texto
 from sales.reports import ultimo_dia
 
 from . import people_reports as pr
@@ -28,24 +28,16 @@ from . import stock_reports as sr
 MAX_DIAS = 366
 
 
-def _data(valor):
-    try:
-        return datetime.date.fromisoformat(valor)
-    except (TypeError, ValueError):
-        return None
-
-
 def periodo(request, meses=1, por_omissao=None):
     """(início, fim, mês ou None). Por omissão, o mês do dia `por_omissao`
     (o resumo passa o último dia com vendas, como as Vendas) ou o mês
     corrente, ou os últimos `meses` meses até hoje. Um intervalo de datas
     (`inicio` e `fim`) manda sobre o mês."""
-    inicio, fim = _data(request.GET.get("inicio")), _data(request.GET.get("fim"))
+    inicio, fim = data_do_texto(request.GET.get("inicio")), data_do_texto(request.GET.get("fim"))
     if inicio and fim and inicio <= fim and (fim - inicio).days < MAX_DIAS:
         return inicio, fim, None
-    try:
-        mes = datetime.datetime.strptime(request.GET.get("mes", ""), "%Y-%m").date()
-    except ValueError:
+    mes = mes_do_texto(request.GET.get("mes"))
+    if mes is None:
         mes = (por_omissao or timezone.localdate()).replace(day=1)
         if meses > 1:
             inicio = mes

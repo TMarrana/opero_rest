@@ -12,7 +12,7 @@ from django.views.generic import TemplateView
 
 from core import exports
 from core.mixins import ManagerRequiredMixin
-from core.utils import data_do_texto, id_do_texto, restaurant_scope
+from core.utils import data_do_texto, id_do_texto, mes_do_texto, restaurant_scope
 from sales.services import dia_de_servico
 from workers.models import Worker
 
@@ -195,12 +195,7 @@ class AllowanceListView(ManagerRequiredMixin, View):
 
 def _mes(request):
     """Primeiro dia do mês pedido em ?mes=AAAA-MM; sem ele, o mês atual."""
-    valor = request.GET.get("mes") or request.POST.get("mes") or ""
-    try:
-        ano, mes = (int(x) for x in valor.split("-"))
-        return datetime.date(ano, mes, 1)
-    except ValueError:
-        return timezone.localdate().replace(day=1)
+    return mes_do_texto(request.GET.get("mes") or request.POST.get("mes")) or timezone.localdate().replace(day=1)
 
 
 def _url_mes(dia):

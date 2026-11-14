@@ -26,6 +26,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from attendance.month import month_range
+from core.utils import parse_decimal
 
 from .models import ConsumptionLine, ConsumptionSettings, InternalConsumption, Item, StockMovement
 from .services import register_movement
@@ -60,7 +61,7 @@ def meals_check(*, worker, day, extra=0, restaurant=None):
 _LINHA = re.compile(r"^(?:item|qtd)-(\d+)$")
 
 
-def parse_lines(dados, artigos, parse_decimal):
+def parse_lines(dados, artigos):
     """As linhas do formulário (`item-N` e `qtd-N`, tantas quantas vierem)
     como lista de (artigo, quantidade). `artigos`: {pk em texto: artigo}."""
     indices = sorted({int(m.group(1)) for k in dados for m in [_LINHA.match(k)] if m})
