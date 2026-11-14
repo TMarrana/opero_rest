@@ -62,7 +62,7 @@ class VacationListView(ManagerRequiredMixin, TemplateView):
                 p.excede_saldo = p.days_taken > p.saldo
         ctx["pendentes"] = pendentes
         # O «hoje» dos ecrãs: de madrugada ainda é o dia de serviço anterior.
-        ctx["hoje"] = dia_de_servico(self.request.restaurant) if self.request.restaurant else timezone.localdate()
+        ctx["hoje"] = dia_de_servico(self.request.restaurant)
         ctx["historico"] = historico[:100]
         ctx["workers"] = restaurant_scope(self.request, Worker.objects.filter(is_active=True))
         ctx["estados"] = [
@@ -71,7 +71,6 @@ class VacationListView(ManagerRequiredMixin, TemplateView):
         ctx["form_decisao"] = DecisionForm()
         ctx["filtros"] = {"trabalhador": trabalhador, "estado": estado}
         return ctx
-
 
     def get(self, request, *args, **kwargs):
         formato = exports.formato_pedido(request)
@@ -133,7 +132,11 @@ class VacationCreateView(ManagerRequiredMixin, View):
 
 
 class VacationDecideView(ManagerRequiredMixin, View):
+    ACOES = ("aprovar", "recusar")
+
     def post(self, request, pk, acao):
+        if acao not in self.ACOES:
+            raise Http404
         pedido = get_object_or_404(_scoped_requests(request), pk=pk)
         form = DecisionForm(request.POST)
         form.is_valid()

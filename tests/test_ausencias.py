@@ -375,6 +375,18 @@ class TestMesAprovadoESobreposicao:
         assert tarde.half_day and tarde.half_day_period == "TARDE"
         assert tarde.status == VacationRequest.Status.APROVADO
 
+    def test_aviso_de_sobreposicao_segue_a_metade_do_dia(self, worker, manager, ferias):
+        """O aviso «Sobrepõe aprovado» da lista e do calendário usa a mesma
+        regra que a aprovação: a tarde não se sobrepõe à manhã já aprovada."""
+        dia = proximo_dia_util(worker, timezone.localdate() + datetime.timedelta(days=20))
+        create_request(worker=worker, absence_type=ferias, start_date=dia, end_date=dia, periodo="MANHA",
+                       created_by=manager)
+        tarde = create_request(worker=worker, absence_type=ferias, start_date=dia, end_date=dia, periodo="TARDE")
+        manha = create_request(worker=worker, absence_type=ferias, start_date=dia, end_date=dia, periodo="MANHA")
+        assert tarde.status == VacationRequest.Status.PENDENTE
+        assert not tarde.has_overlap
+        assert manha.has_overlap
+
     @pytest.mark.parametrize("primeiro,segundo", [("MANHA", "MANHA"), ("", "TARDE")])
     def test_mesma_metade_ou_metade_desconhecida_sobrepoe_se(self, worker, manager, ferias, primeiro, segundo):
         dia = proximo_dia_util(worker, timezone.localdate() + datetime.timedelta(days=20))
@@ -471,3 +483,18 @@ def test_de_madrugada_pedido_de_ontem_ainda_nao_esta_atrasado(client, manager, r
     VacationRequest.objects.create(worker=w, absence_type=tipo, start_date=ontem, end_date=ontem)
     client.force_login(manager)
     assert "Datas já passaram" not in client.get(reverse("vacations:lista")).content.decode()
+
+
+def test_decisao_com_acao_desconhecida_nao_recusa_o_pedido(client, manager, worker, ferias):
+    """Só «aprovar» e «recusar» decidem: outro endereço dá 404 e o pedido fica pendente."""
+    from django.urls import reverse
+
+    dia = proximo_dia_util(worker, timezone.localdate() + datetime.timedelta(days=20))
+    pedido = create_request(worker=worker, absence_type=ferias, start_date=dia, end_date=dia)
+    client.force_login(manager)
+    assert client.post(reverse("vacations:decidir", args=[pedido.pk, "apagar"])).status_code == 404
+    pedido.refresh_from_db()
+    assert pedido.status == VacationRequest.Status.PENDENTE
+    client.post(reverse("vacations:decidir", args=[pedido.pk, "recusar"]))
+    pedido.refresh_from_db()
+    assert pedido.status == VacationRequest.Status.RECUSADO
