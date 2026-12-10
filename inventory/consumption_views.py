@@ -251,8 +251,8 @@ class ConsumptionCancelView(ManagerRequiredMixin, View):
     def post(self, request, pk):
         consumo = get_object_or_404(restaurant_scope(request, InternalConsumption.objects.all()), pk=pk)
         try:
-            servico.cancel_consumption(consumption=consumo, user=request.user, reason=request.POST.get("motivo", ""))
-            messages.success(request, f"Consumo {consumo.reference} anulado")
+            servico.cancel_consumption(consumption=consumo, user=request.user)
+            messages.success(request, f"Consumo {consumo.reference} apagado")
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
         return redirect(f"{_url_lista()}?mes={consumo.consumed_on:%Y-%m}")

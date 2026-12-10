@@ -8,7 +8,7 @@
 
 <form method="post" class="mt-6 max-w-lg space-y-5">
   {% csrf_token %}
-  <div class="cartao space-y-5 p-6">
+  <div class="cartao space-y-5 p-cartao">
     {% include "components/campo.html" with field=form.name %}
     {% include "components/campo.html" with field=form.nif %}
     {% include "components/campo.html" with field=form.address %}

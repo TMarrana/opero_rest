@@ -1,0 +1,39 @@
+{% load interface %}{% comment %}
+Botão de apagar com confirmação no próprio sítio: o círculo com o caixote
+abre-se em duas pílulas, «Confirmar» (perigo) e «Cancelar». Segue o
+«Delete Confirm Microinteraction» de Nitish Khagwal (ui-catalogue).
+Só os botões: vai dentro do <form> de quem o usa.
+Parâmetros:
+  label     — o que se apaga, para o leitor de ecrã e o title (obrigatório)
+  confirmar — texto da pílula de confirmar (por omissão «Confirmar»)
+  nome, valor — name/value do botão de confirmar, quando o form tem várias ações
+  modal_id  — em vez de submeter, confirmar abre esse modal (components/modal.html)
+              com as consequências: as ações irreversíveis da secção 9
+  href      — em vez de submeter, confirmar leva a esta página (que pede a confirmação
+              final, como o modal de apagar do registo de ponto); dispensa o <form>
+  tamanho   — "grande" no cabeçalho de uma página (44px); "toque" na app do colaborador
+              (48px, o alvo de toque do telemóvel); por omissão 36px, para tabelas
+  abre      — "direita" quando o caixote está à esquerda (por omissão abre para a esquerda)
+As pílulas abrem por cima do que está ao lado, sem mudar a largura da linha.
+Escape ou um clique fora fecham as pílulas e devolvem o foco ao caixote.
+{% endcomment %}
+<span class="apagar{% if tamanho == 'grande' %} apagar-grande{% elif tamanho == 'toque' %} apagar-toque{% endif %}{% if abre == 'direita' %} apagar-direita{% endif %}" x-data="{ aberto: false }"
+      x-bind:data-aberto="aberto"
+      x-on:click.outside="aberto = false"
+      x-on:keydown.escape.stop="if (aberto) { aberto = false; $nextTick(() => $refs.lixo.focus()) }">
+  <button type="button" x-ref="lixo" class="apagar-lixo" x-bind:inert="aberto"
+          x-on:click="aberto = true; $nextTick(() => $refs.confirmar.focus())"
+          aria-label="{{ label }}" title="{{ label }}">{% icone "lixo" "h-[18px] w-[18px]" %}</button>
+  <span class="apagar-escolha" inert x-bind:inert="!aberto">
+    {% if href %}
+    <a href="{{ href }}" x-ref="confirmar" class="apagar-pilula apagar-confirmar">{{ confirmar|default:"Confirmar" }}</a>
+    {% elif modal_id %}
+    <button type="button" x-ref="confirmar" class="apagar-pilula apagar-confirmar"
+              x-on:click="aberto = false; $dispatch('abrir-modal', {id: '{{ modal_id }}'})">{{ confirmar|default:"Confirmar" }}</button>
+    {% else %}
+    <button type="submit" x-ref="confirmar" class="apagar-pilula apagar-confirmar"{% if nome %} name="{{ nome }}" value="{{ valor }}"{% endif %}>{{ confirmar|default:"Confirmar" }}</button>
+    {% endif %}
+    <button type="button" class="apagar-pilula"
+              x-on:click="aberto = false; $nextTick(() => $refs.lixo.focus())">Cancelar</button>
+  </span>
+</span>

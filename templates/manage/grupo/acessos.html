@@ -27,12 +27,11 @@
             </form>
           </td>
           <td class="whitespace-nowrap text-right">
-            <form method="post" class="inline" x-data="{ confirmar: false }">
+            <form method="post" class="inline-flex">
               {% csrf_token %}
               <input type="hidden" name="user" value="{{ a.user.pk }}">
               <input type="hidden" name="acao" value="tirar">
-              <button type="button" x-show="!confirmar" x-on:click="confirmar = true" class="link-acao">Tirar acesso</button>
-              <button type="submit" x-show="confirmar" x-cloak class="link-acao-perigo">Confirmar</button>
+              {% include "components/apagar.html" with label="Tirar acesso" confirmar="Tirar acesso" %}
             </form>
           </td>
         </tr>
@@ -41,14 +40,14 @@
     </table>
   </div>
   {% else %}
-  <div class="px-6 py-12 text-center text-sm text-ardosia">Ainda ninguém tem acesso a esta casa.</div>
+  <div class="px-cartao py-12 text-center text-sm text-ardosia">Ainda ninguém tem acesso a esta casa.</div>
   {% endif %}
 </div>
 
 <section class="mt-8 max-w-lg">
   <h2 class="secao-titulo">Dar acesso</h2>
   {% if form.fields.user.queryset.exists %}
-  <form method="post" class="mt-3 cartao space-y-4 p-6">
+  <form method="post" class="mt-3 cartao space-y-4 p-cartao">
     {% csrf_token %}
     <input type="hidden" name="acao" value="dar">
     {% include "components/campo.html" with field=form.user %}

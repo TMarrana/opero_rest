@@ -1,0 +1,5 @@
+{% load vendas %}{% comment %}
+Variação face ao período anterior, numa pílula (como os cartões do
+ui-catalogue). Subir é bom (vendas): verde com ▲; descer: vermelho com ▼.
+Nunca só a cor: a seta e o sinal dizem o sentido. Parâmetro: valor (em %).
+{% endcomment %}{% if valor is not None %}<span class="variacao {% if valor > 0 %}variacao-sobe{% elif valor < 0 %}variacao-desce{% endif %}"><span aria-hidden="true">{% if valor > 0 %}▲{% elif valor < 0 %}▼{% else %}={% endif %}</span>{{ valor|variacao }}</span>{% endif %}

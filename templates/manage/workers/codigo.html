@@ -6,7 +6,7 @@
 
 <form method="post" class="mt-6 max-w-sm space-y-5">
   {% csrf_token %}
-  <div class="cartao space-y-4 p-6">
+  <div class="cartao space-y-4 p-cartao">
     {% include "components/campo.html" with field=form.codigo ajuda="4 a 6 algarismos. Substitui o código anterior." %}
   </div>
   <div class="flex justify-end gap-3">

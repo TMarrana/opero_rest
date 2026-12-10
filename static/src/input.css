@@ -42,6 +42,9 @@
     --cor-servico: 46 125 79;
     --cor-ambar: 227 155 45;
     --cor-ardosia: 110 103 91;
+
+    /* Interior dos cartões: 12px, como no wireframe da grelha (p-cartao, px-cartao). */
+    --pad-cartao: 0.75rem;
   }
 
   body {
@@ -78,8 +81,9 @@
 }
 
 @layer components {
-  /* Escala de espaçamento (secção 4): interior dos cartões 24px, linhas de
-     lista com 56px, 24px do título ao conteúdo, 32px entre secções.
+  /* Escala de espaçamento (secção 4): interior dos cartões 12px
+     (var(--pad-cartao)), linhas de lista com 56px. Grelha da moldura:
+     rail de 185px, margem de 20px e 20px entre linhas e colunas de cartões.
      Raios: 12px nos campos e pequenos blocos, 16px nos cartões, pílula nos botões. */
 
   /* --- Títulos: serifa só no título da página --- */
@@ -101,7 +105,7 @@
     @apply overflow-hidden rounded-2xl border border-linha bg-superficie shadow-cartao;
   }
   .cartao-cabecalho {
-    @apply flex flex-wrap items-center justify-between gap-3 border-b border-linha px-6 py-4;
+    @apply flex flex-wrap items-center justify-between gap-3 border-b border-linha px-cartao py-4;
   }
   .cartao-titulo {
     @apply text-base font-semibold leading-snug tracking-[-0.01em] text-carvao;
@@ -110,7 +114,7 @@
     @apply transition-shadow duration-200 hover:border-neutro-300 hover:shadow-elevado;
   }
   .vazio {
-    @apply px-6 py-12 text-center text-sm text-ardosia;
+    @apply px-cartao py-12 text-center text-sm text-ardosia;
   }
 
   /* Cartão verde com o círculo no canto (o cartão de perfil do EMBER). */
@@ -153,6 +157,67 @@
   }
   .btn-icone {
     @apply inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutro-200 bg-superficie text-carvao shadow-cartao transition-colors duration-150 hover:bg-neutro-100;
+  }
+
+  /* --- Botão redondo de uma ação de linha (lápis, caixote): 36px, branco, sombra suave --- */
+  .icone-acao {
+    @apply inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutro-200 bg-superficie text-carvao shadow-elevado transition-colors duration-150 hover:bg-neutro-50;
+  }
+  .acoes-linha {
+    @apply inline-flex items-center justify-end gap-2.5 align-middle;
+  }
+
+  /* --- Apagar com confirmação no sítio (components/apagar.html) ---
+     O caixote ocupa sempre o mesmo espaço: as pílulas abrem por cima da linha,
+     sem mexer na tabela. O recorte (clip-path) começa do tamanho do círculo,
+     encostado ao caixote, e estica até mostrar as duas pílulas: o círculo
+     «transforma-se» nelas. Abre para a esquerda; .apagar-direita abre para a direita. */
+  .apagar {
+    @apply relative inline-flex shrink-0 align-middle;
+    --apagar-h: 2.25rem;
+    width: var(--apagar-h);
+    height: var(--apagar-h);
+  }
+  .apagar-grande {
+    --apagar-h: 2.75rem;
+  }
+  .apagar-toque {
+    --apagar-h: 3rem;
+  }
+  .apagar-lixo {
+    @apply inline-flex h-full w-full cursor-pointer items-center justify-center rounded-full border border-neutro-200 bg-superficie text-perigo shadow-elevado hover:border-perigo-200 hover:bg-perigo-50;
+    transition: opacity 160ms ease, transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 150ms, border-color 150ms;
+  }
+  .apagar[data-aberto="true"] .apagar-lixo {
+    opacity: 0;
+    transform: scale(0.6) rotate(-20deg);
+  }
+  .apagar-escolha {
+    @apply absolute right-0 top-0 z-20 flex gap-2;
+    clip-path: inset(0 0 0 calc(100% - var(--apagar-h)) round 9999px);
+    opacity: 0;
+    transition: clip-path 380ms cubic-bezier(0.2, 0.85, 0.25, 1), opacity 120ms ease;
+  }
+  .apagar-direita .apagar-escolha {
+    @apply left-0 right-auto flex-row-reverse;
+    clip-path: inset(0 calc(100% - var(--apagar-h)) 0 0 round 9999px);
+  }
+  /* Aberto: o recorte passa a margem das pílulas, para a sombra se ver. */
+  .apagar[data-aberto="true"] .apagar-escolha {
+    clip-path: inset(-12px round 32px);
+    opacity: 1;
+  }
+  .apagar-pilula {
+    @apply inline-flex shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border border-neutro-200 bg-superficie px-4 text-sm font-semibold text-carvao shadow-elevado hover:bg-neutro-50;
+    height: var(--apagar-h);
+    transform: scale(0.92);
+    transition: transform 380ms cubic-bezier(0.34, 1.35, 0.64, 1), background-color 150ms;
+  }
+  .apagar[data-aberto="true"] .apagar-pilula {
+    transform: scale(1);
+  }
+  .apagar-confirmar {
+    @apply text-perigo hover:border-perigo-200 hover:bg-perigo-50;
   }
 
   /* --- Ligações --- */
@@ -274,11 +339,11 @@
   }
   .tabela thead th:first-child,
   .tabela tbody td:first-child {
-    @apply pl-6;
+    @apply pl-cartao;
   }
   .tabela thead th:last-child,
   .tabela tbody td:last-child {
-    @apply pr-6;
+    @apply pr-cartao;
   }
   .tabela tbody tr:last-child td {
     @apply border-b-0;
@@ -290,7 +355,7 @@
     @apply bg-neutro-50;
   }
   .tabela tfoot td {
-    @apply border-t border-linha bg-neutro-50 px-6 py-3.5 font-semibold;
+    @apply border-t border-linha bg-neutro-50 px-cartao py-3.5 font-semibold;
   }
   /* Grelhas de dias (planeador): células com pouco espaço à volta. */
   .tabela.tabela-compacta thead th {
@@ -336,10 +401,176 @@
     @apply overflow-hidden rounded-2xl border border-linha bg-superficie shadow-cartao;
   }
   .talao {
-    @apply font-dados bg-superficie px-6 py-4 text-sm text-carvao;
+    @apply font-dados bg-superficie px-cartao py-4 text-sm text-carvao;
   }
   .talao + .talao {
     @apply border-t border-linha;
+  }
+
+  /* --- Gráficos (core/templatetags/graficos.py, static/js/graficos.js) ---
+     Barras finas (até 24px) com 4px de raio em cima, grelha de linhas finas,
+     2px de folga entre colunas; ao passar, a coluna ganha uma faixa clara e as
+     outras esbatem. Dica escura, com o valor primeiro. */
+  .grafico {
+    @apply relative;
+  }
+  .grafico-area {
+    @apply relative ml-14 h-44;
+  }
+  .grafico-grelha {
+    @apply absolute inset-x-0 border-t border-linha;
+  }
+  .grafico-grelha:first-child {
+    @apply border-neutro-300;
+  }
+  .grafico-eixo-y {
+    @apply font-dados absolute right-[calc(100%+0.625rem)] -translate-y-1/2 whitespace-nowrap text-[11px] text-ardosia;
+  }
+  .grafico-barras {
+    @apply absolute inset-0 flex items-end gap-[2px] rounded-md;
+  }
+  .grafico-coluna {
+    @apply relative flex h-full min-w-0 flex-1 items-end justify-center;
+  }
+  .grafico-coluna::before {
+    content: "";
+    @apply absolute inset-x-0 bottom-0 top-0 rounded-md bg-neutro-100 opacity-0 transition-opacity duration-150;
+  }
+  .grafico-coluna.ativa::before {
+    @apply opacity-100;
+  }
+  .grafico-barra {
+    @apply relative w-full max-w-[24px] rounded-t bg-floresta transition-opacity duration-150;
+    transform-origin: bottom;
+    animation: grafico-crescer 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 14ms);
+  }
+  .grafico-barras.tem-ativa .grafico-barra {
+    @apply opacity-30;
+  }
+  .grafico-barras.tem-ativa .ativa .grafico-barra {
+    @apply opacity-100;
+  }
+  .grafico-eixo-x {
+    @apply font-dados relative ml-14 mt-2 h-4 text-xs text-ardosia;
+  }
+  .grafico-resumo {
+    @apply mt-4 grid grid-cols-3 border-t border-linha pt-3;
+  }
+  .grafico-resumo > div {
+    @apply min-w-0 px-3 first:pl-0;
+  }
+  .grafico-resumo > div + div {
+    @apply border-l border-linha;
+  }
+  .grafico-resumo dt {
+    @apply truncate text-xs text-ardosia;
+  }
+  .grafico-resumo dd {
+    @apply mt-0.5 truncate text-base font-semibold text-carvao;
+  }
+  .grafico-resumo .grafico-resumo-nota {
+    @apply mt-0 text-xs font-normal text-ardosia;
+  }
+  .grafico-dica {
+    @apply pointer-events-none absolute z-30 flex flex-col rounded-xl bg-carvao px-3 py-2 text-creme opacity-0 shadow-flutuante;
+    transform: translateY(-100%) translateY(4px);
+    transition: opacity 120ms ease, transform 160ms ease;
+  }
+  .grafico-dica.visivel {
+    @apply opacity-100;
+    transform: translateY(-100%);
+  }
+  .grafico-dica-valor {
+    @apply font-dados whitespace-nowrap text-sm font-semibold;
+  }
+  .grafico-dica-rotulo {
+    @apply whitespace-nowrap text-xs text-creme/70;
+  }
+  .grafico-mira {
+    @apply opacity-0 transition-opacity duration-150;
+  }
+  .grafico.mira-visivel .grafico-mira {
+    @apply opacity-100;
+  }
+  .grafico-marca {
+    transition: r 150ms ease;
+  }
+  .grafico-ponto.ativo .grafico-marca {
+    r: 6;
+  }
+  .grafico-traco {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: grafico-desenhar 900ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+  .grafico-area-linha {
+    animation: grafico-surgir 900ms ease both;
+  }
+  /* Linha de tendência num cartão: o ponto ativo é pequeno. */
+  .grafico-spark .grafico-ponto.ativo .grafico-marca {
+    r: 3.5;
+  }
+
+  /* Mapa de calor: uma só cor (floresta), da mais clara à mais escura pelo
+     --nivel; célula sem vendas no tom da superfície. */
+  .grafico-mapa {
+    @apply w-full border-separate;
+    border-spacing: 2px;
+  }
+  .grafico-mapa-hora {
+    @apply font-dados pb-1 text-[11px] font-normal text-ardosia;
+  }
+  .grafico-mapa-dia {
+    @apply pr-2 text-left text-xs font-medium;
+  }
+  .grafico-mapa-total {
+    @apply font-dados whitespace-nowrap pl-3 text-right text-xs;
+  }
+  .grafico-celula,
+  .grafico-celula-escala {
+    @apply rounded;
+    background-color: rgb(var(--cor-floresta) / var(--nivel, 0));
+  }
+  .grafico-celula {
+    @apply h-7 min-w-[1.75rem] transition-shadow duration-150;
+  }
+  .grafico-celula-vazia {
+    @apply bg-neutro-100;
+  }
+  .grafico-celula.ativa {
+    box-shadow: 0 0 0 2px rgb(var(--cor-superficie)), 0 0 0 4px rgb(var(--cor-carvao));
+  }
+  .grafico-celula-escala {
+    @apply inline-block h-3 w-4;
+  }
+
+  /* Botões de intervalo (3 meses · 12 meses · Tudo), num trilho. */
+  .segmentos {
+    @apply inline-flex rounded-full bg-neutro-100 p-1;
+  }
+  .segmento {
+    @apply min-h-[2.25rem] cursor-pointer rounded-full px-3.5 text-sm font-medium text-ardosia transition-colors duration-150 hover:text-carvao;
+  }
+  .segmento[aria-pressed="true"] {
+    @apply bg-superficie text-carvao shadow-cartao;
+  }
+
+  /* Barra de proporção numa linha de tabela (vendas por dia, por produto). */
+  .barra-proporcao {
+    transform-origin: left;
+    animation: grafico-crescer-x 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  /* Variação face ao período anterior: subir é bom nas vendas (verde), descer é perigo. */
+  .variacao {
+    @apply font-dados inline-flex items-center gap-1 rounded-full bg-neutro-100 px-2 py-0.5 text-xs font-semibold text-neutro-700;
+  }
+  .variacao-sobe {
+    @apply bg-servico-50 text-servico-700;
+  }
+  .variacao-desce {
+    @apply bg-perigo-50 text-perigo-700;
   }
 
   /* --- Indicador de loading HTMX: visível só durante o pedido --- */
@@ -353,4 +584,17 @@
   .htmx-request .quando-parado {
     @apply hidden;
   }
+}
+
+@keyframes grafico-crescer {
+  from { transform: scaleY(0); }
+}
+@keyframes grafico-crescer-x {
+  from { transform: scaleX(0); }
+}
+@keyframes grafico-desenhar {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes grafico-surgir {
+  from { opacity: 0; }
 }

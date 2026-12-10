@@ -416,7 +416,7 @@ class StaffConsumptionFormView(StaffViewMixin, View):
 
 
 class StaffConsumptionCancelView(StaffViewMixin, View):
-    """Anular um consumo próprio registado por engano: o stock volta."""
+    """Apagar um consumo próprio registado por engano: o stock volta."""
 
     def post(self, request, pk):
         from inventory import consumption as servico
@@ -426,10 +426,8 @@ class StaffConsumptionCancelView(StaffViewMixin, View):
             return render(request, "staff/sem_ficha.html")
         consumo = get_object_or_404(worker.consumptions.all(), pk=pk)
         try:
-            servico.cancel_consumption(
-                consumption=consumo, user=request.user, reason=request.POST.get("motivo", "") or "Anulado pelo próprio"
-            )
-            messages.success(request, "Consumo anulado")
+            servico.cancel_consumption(consumption=consumo, user=request.user)
+            messages.success(request, "Consumo apagado")
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
         return redirect(f"{reverse('staff:consumos')}?mes={consumo.consumed_on:%Y-%m}")

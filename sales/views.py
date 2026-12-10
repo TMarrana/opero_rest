@@ -173,6 +173,14 @@ class SalesView(ManagerRequiredMixin, View):
             "totais": totais,
             "servicos": reports.por_servico(casa, inicio, fim),
             "mapa": reports.mapa_semana(casa, inicio, fim),
+            # Todo o histórico, para os botões 3 meses / 12 meses / Tudo.
+            "meses": reports.por_mes(casa),
+            # As linhas de tendência dos cartões, dia a dia no período.
+            # Só até ao último dia importado: os dias por importar não são zeros.
+            "tendencias": {
+                campo: [(l["dia"], l[campo]) for l in linhas if ultimo is None or l["dia"] <= ultimo]
+                for campo in ("total", "vendas", "ticket", "por_hora")
+            },
             "produtos": reports.por_produto(casa, inicio, fim)[:20],
             "familias": reports.por_familia(casa, inicio, fim),
             "regras": SalesSettings.for_restaurant(casa),

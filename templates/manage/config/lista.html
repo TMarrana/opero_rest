@@ -27,16 +27,17 @@
           {% endfor %}
           <td>{% if l.obj.archived_at %}{% include "components/badge.html" with label="Arquivado" %}{% else %}<span class="text-sm text-ardosia">—</span>{% endif %}</td>
           <td class="whitespace-nowrap text-right">
-            <a href="{% url 'config:editar' secao.slug l.obj.pk %}" class="link-acao">Editar</a>
-            <form method="post" action="{% url 'config:remover' secao.slug l.obj.pk %}" class="ml-3 inline" x-data="{ confirmar: false }">
+            <span class="acoes-linha">
+            <a href="{% url 'config:editar' secao.slug l.obj.pk %}" class="icone-acao" aria-label="Editar {{ l.obj }}" title="Editar">{% icone "lapis" "h-4 w-4" %}</a>
+            <form method="post" action="{% url 'config:remover' secao.slug l.obj.pk %}" class="inline-flex">
               {% csrf_token %}
               {% if secao.arquiva %}
               <button type="submit" class="link-acao">{% if l.obj.archived_at %}Repor{% else %}Arquivar{% endif %}</button>
               {% else %}
-              <button type="button" x-show="!confirmar" x-on:click="confirmar = true" class="link-acao">Apagar</button>
-              <button type="submit" x-show="confirmar" x-cloak class="link-acao-perigo">Confirmar</button>
+              {% include "components/apagar.html" with label="Apagar" %}
               {% endif %}
             </form>
+            </span>
           </td>
         </tr>
         {% endfor %}
@@ -44,7 +45,7 @@
     </table>
   </div>
   {% else %}
-  <div class="px-6 py-12 text-center text-sm text-ardosia">Ainda não há nada aqui. Comece por acrescentar {{ secao.singular }}.</div>
+  <div class="px-cartao py-12 text-center text-sm text-ardosia">Ainda não há nada aqui. Comece por acrescentar {{ secao.singular }}.</div>
   {% endif %}
 </div>
 

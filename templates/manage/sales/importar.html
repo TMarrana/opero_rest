@@ -18,7 +18,7 @@ no ecrã, junto ao formulário, porque diz o que fazer a seguir.{% endcomment %}
     {% if erro %}
     <p class="aviso aviso-perigo" role="alert">{{ erro }}</p>
     {% endif %}
-    <div class="cartao space-y-5 p-6">
+    <div class="cartao space-y-5 p-cartao">
       {% include "components/campo.html" with field=form.ficheiro %}
       <dl class="space-y-1 text-sm">
         <div class="flex justify-between gap-4"><dt class="text-ardosia">NIF da casa</dt><dd class="font-dados">{{ request.restaurant.nif|default:"por preencher" }}</dd></div>

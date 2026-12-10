@@ -146,20 +146,27 @@ class TestAnulacao:
     def test_anular_repoe_o_stock_e_sai_do_mapa(self, client, restaurant, manager, cafe, marta):
         consumo = _consumo(restaurant, marta, [(cafe, Decimal(3))], manager)
         client.force_login(manager)
-        client.post(reverse("inventory:consumo_anular", args=[consumo.pk]), {"motivo": "era do Rui"})
+        client.post(reverse("inventory:consumo_anular", args=[consumo.pk]), {})
         consumo.refresh_from_db()
-        assert consumo.cancelled_by == manager and consumo.cancel_reason == "era do Rui"
+        assert consumo.cancelled_by == manager and consumo.cancelled_at is not None
         assert Item.objects.get(pk=cafe.pk).current_stock == 100
         reversao = consumo.lines.get().reversal
         assert (reversao.movement_type, reversao.origin) == (StockMovement.Type.ENTRADA, StockMovement.Origin.CONSUMO)
         assert servico.month_map(restaurant, timezone.localdate().replace(day=1)) == []
-        with pytest.raises(ValidationError, match="já estava anulado"):
+        with pytest.raises(ValidationError, match="já estava apagado"):
             servico.cancel_consumption(consumption=consumo, user=manager, reason="outra vez")
 
-    def test_anular_pede_motivo(self, restaurant, manager, cafe, marta):
-        consumo = _consumo(restaurant, marta, [(cafe, Decimal(1))], manager)
-        with pytest.raises(ValidationError, match="motivo"):
-            servico.cancel_consumption(consumption=consumo, user=manager, reason=" ")
+    def test_apagar_nao_pede_motivo(self, client, restaurant, manager, cafe, marta):
+        """O botão «Apagar» não pede motivo: o stock volta e o histórico diz que foi apagado."""
+        consumo = _consumo(restaurant, marta, [(cafe, Decimal(2))], manager)
+        client.force_login(manager)
+        resp = client.post(reverse("inventory:consumo_anular", args=[consumo.pk]), {}, follow=True)
+        consumo.refresh_from_db()
+        assert consumo.cancelled_by == manager and consumo.cancel_reason == ""
+        assert Item.objects.get(pk=cafe.pk).current_stock == 100
+        assert consumo.lines.get().reversal.reason == f"Consumo {consumo.reference} apagado"
+        html = resp.content.decode()
+        assert f"Consumo {consumo.reference} apagado" in html and "Apagado por" in html
 
     def test_consumo_nao_se_apaga_no_admin(self, rf, admin_user):
         pedido = rf.get("/")

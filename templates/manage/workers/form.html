@@ -8,9 +8,8 @@
     <h1 class="titulo-pagina">{{ worker.full_name }}</h1>
     {% if not worker.is_active %}<p class="subtitulo-pagina">Inativo{% if worker.end_date %} · Saiu a {{ worker.end_date|date:"d/m/Y" }}{% endif %}</p>{% endif %}
   </div>
-  <button type="button" x-data x-on:click="$dispatch('abrir-modal', {id: 'apagar-trabalhador'})"
-          class="btn-icone border-perigo bg-perigo text-white hover:bg-perigo-700"
-          aria-label="Eliminar {{ worker.full_name }}" title="Eliminar trabalhador">{% icone "lixo" %}</button>
+  {# Confirmar abre o modal com as consequências (secção 9). #}
+  {% include "components/apagar.html" with label="Eliminar trabalhador" confirmar="Eliminar" modal_id="apagar-trabalhador" tamanho="grande" %}
 </div>
 {% with titulo_eliminar="Eliminar "|add:worker.full_name|add:"?" %}
 {% if bloqueios %}
@@ -38,7 +37,7 @@
 {% endif %}
 <form method="post" class="mt-6 max-w-xl space-y-5">
   {% csrf_token %}
-  <div class="cartao space-y-5 p-6">
+  <div class="cartao space-y-5 p-cartao">
     {% include "components/campo.html" with field=form.full_name %}
     <div class="grid grid-cols-2 gap-4">
       {% include "components/campo.html" with field=form.job_title %}

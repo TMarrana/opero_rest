@@ -29,7 +29,7 @@ linha dá entrada no stock e não se apaga; um erro corrige-se com um ajuste.{% 
   {% for erro in form.non_field_errors %}
   <p class="aviso aviso-perigo" role="alert">{{ erro }}</p>
   {% endfor %}
-  <div class="cartao grid gap-5 p-6 sm:grid-cols-3">
+  <div class="cartao grid gap-5 p-cartao sm:grid-cols-3">
     {% include "components/campo.html" with field=form.document_number %}
     {% include "components/campo.html" with field=form.document_date %}
     {% include "components/campo.html" with field=form.notes %}
@@ -68,7 +68,7 @@ linha dá entrada no stock e não se apaga; um erro corrige-se com um ajuste.{% 
         </tbody>
       </table>
     </div>
-    <p class="border-t border-linha px-6 py-3.5 text-xs text-ardosia">
+    <p class="border-t border-linha px-cartao py-3.5 text-xs text-ardosia">
       Preços sem IVA, na unidade do artigo. {% if encomenda %}Uma linha que não chegou fica a zero ou vazia, e a encomenda fica recebida em parte.{% else %}As linhas sem artigo ficam de fora.{% endif %}
     </p>
   </div>
@@ -84,6 +84,6 @@ linha dá entrada no stock e não se apaga; um erro corrige-se com um ajuste.{% 
   </div>
 </form>
 {% elif not fornecedores %}
-<p class="mt-6 cartao px-6 py-10 text-center text-sm text-ardosia">Ainda não há fornecedores. <a href="{% url 'purchasing:fornecedor_novo' %}" class="link-texto">Crie o primeiro</a>.</p>
+<p class="mt-6 cartao px-cartao py-10 text-center text-sm text-ardosia">Ainda não há fornecedores. <a href="{% url 'purchasing:fornecedor_novo' %}" class="link-texto">Crie o primeiro</a>.</p>
 {% endif %}
 {% endblock %}

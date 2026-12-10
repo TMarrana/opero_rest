@@ -8,6 +8,7 @@ module.exports = {
   content: [
     "./templates/**/*.html",
     "./static/js/app.js",
+    "./static/js/graficos.js",
     "./core/templatetags/*.py",
     "./*/forms.py",
     "./*/*views.py",
@@ -61,6 +62,15 @@ module.exports = {
         corpo: ["Inter", "system-ui", "sans-serif"],
         sans: ["Inter", "system-ui", "sans-serif"],
         dados: ["Inter", "system-ui", "sans-serif"],
+      },
+      // Grelha do backoffice (os cinco números do wireframe de Michael Filipiuk,
+      // ui-catalogue): rail 185 · margem 20 · intervalo entre linhas e colunas 20
+      // · interior do cartão 12 (--pad-cartao, em input.css).
+      spacing: {
+        rail: "185px",
+        contentor: "1.25rem",
+        intervalo: "1.25rem",
+        cartao: "var(--pad-cartao)",
       },
       minHeight: { toque: "48px" },
       minWidth: { toque: "48px" },

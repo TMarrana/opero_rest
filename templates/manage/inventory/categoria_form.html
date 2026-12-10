@@ -5,7 +5,7 @@
 <p class="subtitulo-pagina">Os artigos associados ficam na categoria com o novo nome.</p>
 <form method="post" class="mt-6 max-w-md space-y-5">
   {% csrf_token %}
-  <div class="cartao space-y-4 p-6">
+  <div class="cartao space-y-4 p-cartao">
     {% include "components/campo.html" with field=form.name %}
   </div>
   <div class="flex justify-end gap-3">

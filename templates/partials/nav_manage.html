@@ -1,9 +1,12 @@
 {% load interface %}
 {% comment %}Coluna do backoffice (secção 5): o cartão de perfil verde e o cartão
 de navegação, com as áreas do docx e as que se juntaram depois do MVP. Os
-contadores dizem o que está por tratar (core/context_processors.py).{% endcomment %}
+contadores dizem o que está por tratar (core/context_processors.py).
+Com `rail`, é a coluna fixa de 185px: sem o cartão de perfil (a conta fica no
+fundo da coluna, base_manage.html) e a lista solta, sem cartão à volta.{% endcomment %}
 <div class="space-y-4">
-  <section class="cartao-perfil p-5" aria-label="A sua conta">
+  {% if not rail %}
+  <section class="cartao-perfil p-cartao" aria-label="A sua conta">
     <span class="avatar h-14 w-14 text-lg">{{ request.user|iniciais }}</span>
     <p class="mt-3 truncate font-display text-lg font-bold leading-snug">{{ request.user }}</p>
     <p class="truncate text-xs text-creme/70">{{ request.user.email }}</p>
@@ -12,8 +15,9 @@ contadores dizem o que está por tratar (core/context_processors.py).{% endcomme
       <span class="truncate">{% if request.user.is_group_admin %}Admin do grupo{% else %}{{ perfil_ativo|default:"Sem perfil" }}{% endif %}</span>
     </p>
   </section>
+  {% endif %}
 
-  <nav class="cartao p-2.5" aria-label="Navegação principal">
+  <nav class="{% if not rail %}cartao p-2.5{% endif %}" aria-label="Navegação principal">
     <ul class="space-y-0.5">
       {% if request.user.is_group_admin %}
       {% url 'grupo:painel' as url %}{% include "partials/nav_item.html" with chave="grupo" simbolo="predio" label="Grupo" %}

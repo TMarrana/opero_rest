@@ -492,3 +492,23 @@ class TestEcras:
         client.force_login(dono)
         html = client.get(reverse("grupo:painel")).content.decode()
         assert "8,94 €" in html
+
+
+class TestPorMes:
+    """Vendas por mês, para o gráfico com 3 meses / 12 meses / Tudo."""
+
+    def test_um_mes_com_o_total_dos_documentos(self, casa, manager):
+        _importar(casa, manager)
+        assert reports.por_mes(casa) == [(datetime.date(2026, 9, 1), Decimal("29.74"))]
+
+    def test_sem_vendas_lista_vazia(self, casa):
+        assert reports.por_mes(casa) == []
+
+    def test_meses_sem_vendas_pelo_meio_ficam_a_zero(self):
+        totais = {datetime.date(2025, 11, 1): Decimal(5), datetime.date(2026, 2, 1): Decimal(7)}
+        assert reports.meses_seguidos(totais) == [
+            (datetime.date(2025, 11, 1), Decimal(5)),
+            (datetime.date(2025, 12, 1), Decimal(0)),
+            (datetime.date(2026, 1, 1), Decimal(0)),
+            (datetime.date(2026, 2, 1), Decimal(7)),
+        ]

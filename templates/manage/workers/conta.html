@@ -5,7 +5,7 @@
 <p class="subtitulo-pagina">{{ worker.full_name }}. Com a conta, vê no telemóvel os seus turnos, o histórico e as férias, e faz pedidos. O ponto continua a picar-se no tablet, com o código.</p>
 
 {% if conta %}
-<div class="mt-6 max-w-xl cartao p-6">
+<div class="mt-6 max-w-xl cartao p-cartao">
   <dl class="grid grid-cols-3 gap-y-3 text-sm">
     <dt class="text-ardosia">Email</dt><dd class="col-span-2 font-medium">{{ conta.email }}</dd>
     <dt class="text-ardosia">Perfil</dt><dd class="col-span-2">{{ conta.get_role_display }}</dd>
@@ -17,14 +17,14 @@
 
 {% if pode_gerir %}
 <div class="mt-6 grid max-w-xl gap-6">
-  <form method="post" class="cartao space-y-4 p-6">
+  <form method="post" class="cartao space-y-4 p-cartao">
     {% csrf_token %}
     <input type="hidden" name="acao" value="repor">
     <h2 class="font-semibold">Esqueceu-se da palavra-passe?</h2>
     <p class="text-sm text-ardosia">Gera uma palavra-passe provisória nova. A anterior deixa de funcionar, e o titular escolhe uma sua no próximo login.</p>
     {% include "components/botao.html" with label="Gerar palavra-passe provisória" variante="fantasma" %}
   </form>
-  <form method="post" class="cartao space-y-4 p-6">
+  <form method="post" class="cartao space-y-4 p-cartao">
     {% csrf_token %}
     <input type="hidden" name="acao" value="perfil">
     {% include "components/campo.html" with field=form_perfil.role %}
@@ -39,7 +39,7 @@
 <form method="post" class="mt-6 max-w-xl space-y-5">
   {% csrf_token %}
   <input type="hidden" name="acao" value="criar">
-  <div class="cartao space-y-5 p-6">
+  <div class="cartao space-y-5 p-cartao">
     {% for erro in form.non_field_errors %}<p class="text-sm font-medium text-perigo">{{ erro }}</p>{% endfor %}
     {% include "components/campo.html" with field=form.email ajuda="É com este email que entra na app." %}
     {% include "components/campo.html" with field=form.role %}

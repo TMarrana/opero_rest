@@ -167,6 +167,34 @@ def por_dia(restaurant, inicio, fim):
     return linhas, totais
 
 
+def por_mes(restaurant):
+    """O total de cada mês, do primeiro ao último com vendas, em tuplos
+    (primeiro dia do mês, total). Os meses sem vendas pelo meio ficam a zero."""
+    from django.db.models.functions import TruncMonth
+
+    totais = {
+        r["mes"]: _euros(r["total"])
+        for r in SalesDocument.objects.valid()
+        .filter(restaurant=restaurant)
+        .annotate(mes=TruncMonth("service_date"))
+        .values("mes")
+        .annotate(total=Sum("net_total"))
+    }
+    return meses_seguidos(totais)
+
+
+def meses_seguidos(totais):
+    """De {primeiro dia do mês: total} para a lista seguida de meses, com zeros."""
+    if not totais:
+        return []
+    mes, ultimo = min(totais), max(totais)
+    linhas = []
+    while mes <= ultimo:
+        linhas.append((mes, totais.get(mes, ZERO)))
+        mes = (mes.replace(day=28) + datetime.timedelta(days=4)).replace(day=1)
+    return linhas
+
+
 def _linha(dia, total, vendas, horas, previstas, custo_hora):
     por_hora = custo = None
     if horas and horas.total_seconds() > 0:

@@ -19,6 +19,7 @@ from core import exports, permissions
 from core.exports import EUROS, HORAS, NUMERO, PERCENTAGEM, Tabela
 from core.mixins import ManagerRequiredMixin, StockRequiredMixin
 from core.utils import data_do_texto, mes_do_texto
+from sales import reports as vendas_reports
 from sales.reports import ultimo_dia
 
 from . import people_reports as pr
@@ -76,6 +77,17 @@ LINHAS = [
     ("Consumos internos ao custo", "consumos", EUROS),
     ("Refeições do pessoal", "refeicoes", NUMERO),
 ]
+
+
+# Linhas da tabela com linha de tendência: atributo do indicador → campo de `por_dia`.
+TENDENCIAS = {"vendas": "total", "documentos": "vendas", "ticket": "ticket", "por_hora": "por_hora"}
+
+
+def _tendencia(ind, campo):
+    """A série dia a dia de um indicador, até ao último dia importado dessa
+    casa: os dias por importar não são zeros."""
+    ultimo = ultimo_dia(ind.restaurant)
+    return [(l["dia"], l[campo]) for l in ind.por_dia if ultimo is None or l["dia"] <= ultimo]
 
 
 def tabela_casas(indicadores, inicio, fim):
@@ -143,8 +155,24 @@ class AnalysisView(StockRequiredMixin, TemplateView):
             **_contexto_periodo(inicio, fim, mes, disponiveis, escolhidas),
             indicadores=indicadores,
             linhas=[
-                {"rotulo": rotulo, "formato": formato_, "valores": [getattr(i, attr) for i in indicadores]}
+                {
+                    "rotulo": rotulo,
+                    "formato": formato_,
+                    # Cada casa: o valor e, nas linhas das vendas, a tendência dia a dia.
+                    "celulas": [
+                        {
+                            "valor": getattr(i, attr),
+                            "serie": _tendencia(i, TENDENCIAS[attr]) if attr in TENDENCIAS else None,
+                        }
+                        for i in indicadores
+                    ],
+                }
                 for rotulo, attr, formato_ in LINHAS
+            ],
+            # Por casa: todo o histórico por mês e o mapa dia da semana × hora.
+            graficos_casas=[
+                {"casa": c, "meses": vendas_reports.por_mes(c), "mapa": vendas_reports.mapa_semana(c, inicio, fim)}
+                for c in escolhidas
             ],
             query=request.GET.urlencode(),
             separador="resumo",

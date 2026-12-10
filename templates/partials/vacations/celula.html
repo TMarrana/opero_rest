@@ -2,7 +2,7 @@
 Carregado por hx-get; as ações são POST normais que voltam ao mês, como
 no planeador de turnos.{% endcomment %}
 {% url 'vacations:celula' worker.pk dia|date:'Y-m-d' as url_celula %}
-<div class="cartao p-6">
+<div class="cartao p-cartao">
   <div class="flex items-start justify-between gap-2">
     <h2 class="cartao-titulo">{{ worker.full_name }}</h2>
     <button type="button" x-data x-on:click="document.getElementById('painel').innerHTML = ''"

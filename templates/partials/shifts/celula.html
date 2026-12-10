@@ -1,6 +1,6 @@
 {% comment %}Painel lateral de uma célula do planeador. Carregado por hx-get;
 as ações são POST normais que voltam à semana.{% endcomment %}
-<div class="cartao p-6">
+<div class="cartao p-cartao">
   <div class="flex items-start justify-between gap-2">
     <h2 class="cartao-titulo">{{ worker.full_name }}</h2>
     <button type="button" x-data x-on:click="document.getElementById('painel').innerHTML = ''"
@@ -15,10 +15,10 @@ as ações são POST normais que voltam à semana.{% endcomment %}
       <span class="font-dados">{{ s.start_at|date:"H:i" }}&ndash;{{ s.end_at|date:"H:i" }}</span> · {{ s.label }}
       <span class="block text-xs text-ardosia">{% if s.pending_removal %}a remover na publicação{% else %}{{ s.get_state_display }}{% endif %}</span>
       {% if not s.pending_removal %}
-      <form method="post" action="{% url 'shifts:celula' worker.pk dia|date:'Y-m-d' %}" class="mt-1 flex gap-3">
+      <form method="post" action="{% url 'shifts:celula' worker.pk dia|date:'Y-m-d' %}" class="mt-1.5 flex items-center gap-3">
         {% csrf_token %}
         <input type="hidden" name="turno" value="{{ s.pk }}">
-        <button type="submit" name="acao" value="apagar" class="text-xs text-perigo underline underline-offset-2">Apagar</button>
+        {% include "components/apagar.html" with label="Apagar turno" confirmar="Apagar" nome="acao" valor="apagar" abre="direita" %}
         {% if s.state == "PUBLICADO" %}<button type="submit" name="acao" value="despublicar" class="text-xs text-ardosia underline underline-offset-2">Voltar a rascunho</button>{% endif %}
       </form>
       {% endif %}

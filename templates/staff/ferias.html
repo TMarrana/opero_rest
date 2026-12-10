@@ -5,7 +5,7 @@
 {% url 'staff:home' as url_voltar %}{% include "staff/_cabecalho.html" with titulo="Férias e ausências" voltar=url_voltar %}
 
 {# O saldo num cartão verde, como a carteira do EMBER. #}
-<section class="cartao-perfil mt-5 p-5" aria-label="Saldo de férias">
+<section class="cartao-perfil mt-5 p-cartao" aria-label="Saldo de férias">
   <dl>
     <dt class="text-xs font-semibold uppercase tracking-[0.08em] text-ambar">Férias {{ ano }}: disponíveis</dt>
     <dd class="mt-2 font-dados text-3xl font-bold">{{ saldo.disponiveis }} <span class="text-base font-semibold text-creme/70">de {{ saldo.total }}</span></dd>
@@ -14,7 +14,7 @@
 </section>
 
 {% if bloqueios %}
-<section class="cartao mt-4 px-5 py-4 text-sm">
+<section class="cartao mt-4 px-cartao py-4 text-sm">
   <h2 class="rotulo">Sem pedidos nestas datas</h2>
   <ul class="mt-2 space-y-1">
     {% for b in bloqueios %}
@@ -24,7 +24,7 @@
 </section>
 {% endif %}
 
-<form method="post" class="cartao mt-4 space-y-4 p-6">
+<form method="post" class="cartao mt-4 space-y-4 p-cartao">
   {% csrf_token %}
   <h2 class="cartao-titulo">Pedir férias ou ausência</h2>
   {% for erro in form.non_field_errors %}

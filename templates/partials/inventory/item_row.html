@@ -20,7 +20,7 @@
       {% menu_acoes nome=item.name %}
       {% if pode_transferir and item.is_active %}<a href="{% url 'inventory:transferir' item.pk %}" class="nav-item w-full">Transferir</a>{% endif %}
       <a href="{% url 'purchasing:precos' item.pk %}" class="nav-item w-full">Preços</a>
-      <a href="{% url 'inventory:editar' item.pk %}" class="nav-item w-full">Editar</a>
+      <a href="{% url 'inventory:editar' item.pk %}" class="nav-item w-full">{% icone "lapis" "h-4 w-4 shrink-0" %}Editar</a>
       {% endmenu_acoes %}
     </div>
   </td>

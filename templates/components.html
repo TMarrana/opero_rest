@@ -40,22 +40,22 @@
 <section class="mt-8 space-y-4">
   <h2 class="cartao-titulo">Números</h2>
   <div class="grid max-w-4xl gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    <div class="cartao flex items-center gap-4 p-6"><span class="mosaico mosaico-servico">{% icone "relogio" %}</span><div><p class="font-dados text-2xl font-bold">3</p><p class="text-xs text-ardosia">Em turno agora</p></div></div>
-    <div class="cartao flex items-center gap-4 p-6"><span class="mosaico mosaico-alerta">{% icone "pacote" %}</span><div><p class="font-dados text-2xl font-bold">2</p><p class="text-xs text-ardosia">Abaixo do mínimo</p></div></div>
-    <div class="cartao flex items-center gap-4 p-6"><span class="mosaico mosaico-ambar">{% icone "calendario" %}</span><div><p class="font-dados text-2xl font-bold">1</p><p class="text-xs text-ardosia">Férias por decidir</p></div></div>
-    <div class="cartao flex items-center gap-4 p-6"><span class="mosaico mosaico-floresta">{% icone "talao" %}</span><div><p class="whitespace-nowrap font-dados text-xl font-bold">12 480 €</p><p class="text-xs text-ardosia">Vendas do mês</p></div></div>
+    <div class="cartao flex items-center gap-4 p-cartao"><span class="mosaico mosaico-servico">{% icone "relogio" %}</span><div><p class="font-dados text-2xl font-bold">3</p><p class="text-xs text-ardosia">Em turno agora</p></div></div>
+    <div class="cartao flex items-center gap-4 p-cartao"><span class="mosaico mosaico-alerta">{% icone "pacote" %}</span><div><p class="font-dados text-2xl font-bold">2</p><p class="text-xs text-ardosia">Abaixo do mínimo</p></div></div>
+    <div class="cartao flex items-center gap-4 p-cartao"><span class="mosaico mosaico-ambar">{% icone "calendario" %}</span><div><p class="font-dados text-2xl font-bold">1</p><p class="text-xs text-ardosia">Férias por decidir</p></div></div>
+    <div class="cartao flex items-center gap-4 p-cartao"><span class="mosaico mosaico-floresta">{% icone "talao" %}</span><div><p class="whitespace-nowrap font-dados text-xl font-bold">12 480 €</p><p class="text-xs text-ardosia">Vendas do mês</p></div></div>
   </div>
 </section>
 
 <section class="mt-8 space-y-4">
   <h2 class="cartao-titulo">Campo</h2>
   <div class="grid max-w-3xl gap-6 sm:grid-cols-2">
-    <div class="cartao space-y-5 p-6">
+    <div class="cartao space-y-5 p-cartao">
       <p class="rotulo">Normal</p>
       {% include "components/campo.html" with field=form_ok.nome %}
       {% include "components/campo.html" with field=form_ok.quantidade %}
     </div>
-    <div class="cartao space-y-5 p-6">
+    <div class="cartao space-y-5 p-cartao">
       <p class="rotulo">Com erro</p>
       {% include "components/campo.html" with field=form_erro.nome %}
       {% include "components/campo.html" with field=form_erro.quantidade %}
@@ -66,7 +66,7 @@
 <section class="mt-8 space-y-4">
   <h2 class="cartao-titulo">Talão e cartão de perfil</h2>
   <div class="grid max-w-4xl gap-6 sm:grid-cols-2">
-    <div class="cartao-perfil p-5">
+    <div class="cartao-perfil p-cartao">
       <span class="avatar h-14 w-14 text-lg">MS</span>
       <p class="mt-3 font-display text-lg font-bold">Marta Silva</p>
       <p class="text-xs text-creme/70">Cozinha · desde 2024</p>

@@ -4,9 +4,7 @@
 {% load interface %}
 <div class="flex max-w-md items-center justify-between gap-4">
   <h1 class="titulo-pagina">Corrigir registo de ponto</h1>
-  <button type="button" x-data x-on:click="$dispatch('abrir-modal', {id: 'apagar-registo'})"
-          class="btn-icone border-perigo bg-perigo text-white hover:bg-perigo-700"
-          aria-label="Apagar este registo" title="Apagar registo">{% icone "lixo" %}</button>
+  {% include "components/apagar.html" with label="Apagar registo" confirmar="Apagar" modal_id="apagar-registo" tamanho="grande" %}
 </div>
 <p class="subtitulo-pagina">{{ entry.worker.full_name }} · registo de {{ entry.work_date|data:"d M Y" }}. A correção fica auditada: o seu nome, a hora e o valor anterior ficam no histórico, com o motivo se o indicar.</p>
 
@@ -52,7 +50,7 @@
   {% for erro in form.non_field_errors %}
   <p class="aviso aviso-perigo">{{ erro }}</p>
   {% endfor %}
-  <div class="cartao space-y-5 p-6">
+  <div class="cartao space-y-5 p-cartao">
     <div class="grid grid-cols-2 gap-4">
       {% include "components/campo.html" with field=form.check_in %}
       {% include "components/campo.html" with field=form.check_out %}

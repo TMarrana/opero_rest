@@ -157,27 +157,28 @@ def replace_consumption(*, consumption, user, worker, reason, day, lines, note="
     return novo
 
 
-def cancel_consumption(*, consumption, user, reason):
+def cancel_consumption(*, consumption, user, reason=""):
     """Anula um consumo registado por engano: uma ENTRADA por linha repõe o
-    stock, e o consumo deixa de contar. Nada se apaga."""
-    if not (reason or "").strip():
-        raise ValidationError("Diga porque anula o consumo: o motivo fica registado.")
+    stock, e o consumo deixa de contar. Nada se apaga da base de dados.
+    No ecrã é o botão «Apagar», sem motivo (2026-12-05, a pedido do TM); o
+    motivo só vem da alteração («Alterado»)."""
+    reason = (reason or "").strip()
     with transaction.atomic():
         consumo = InternalConsumption.objects.select_for_update().get(pk=consumption.pk)
         if consumo.cancelled_at is not None:
-            raise ValidationError(f"O consumo {consumo.reference} já estava anulado.")
+            raise ValidationError(f"O consumo {consumo.reference} já estava apagado.")
         for linha in consumo.lines.select_related("item"):
             linha.reversal = register_movement(
                 item=linha.item,
                 movement_type=StockMovement.Type.ENTRADA,
                 quantity=linha.quantity,
                 user=user,
-                reason=f"Anulação do consumo {consumo.reference}: {reason.strip()}"[:200],
+                reason=(f"Anulação do consumo {consumo.reference}: {reason}" if reason else f"Consumo {consumo.reference} apagado")[:200],
                 reference=consumo.reference,
                 origin=StockMovement.Origin.CONSUMO,
             )
             linha.save(update_fields=["reversal"])
-        consumo.cancelled_at, consumo.cancelled_by, consumo.cancel_reason = timezone.now(), user, reason.strip()[:200]
+        consumo.cancelled_at, consumo.cancelled_by, consumo.cancel_reason = timezone.now(), user, reason[:200]
         consumo.save(update_fields=["cancelled_at", "cancelled_by", "cancel_reason", "updated_at"])
     return consumo
 

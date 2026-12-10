@@ -66,18 +66,17 @@ consumos registados. Um consumo não se apaga: anula-se, e o stock volta.{% endc
   {% for c in consumos %}
   <article class="talao {% if c.cancelled_at %}opacity-60{% endif %}">
     <time class="block text-xs text-ardosia">{{ c.consumed_on|date:"d/m/Y" }} · {{ c.reference }} · registado por {{ c.created_by }}</time>
-    <p class="mt-0.5 text-sm font-semibold">{{ c.who }} · {{ c.get_reason_display }}{% if c.over_limit %} · acima do limite{% endif %}{% if c.cancelled_at %} · anulado{% endif %}</p>
+    <p class="mt-0.5 text-sm font-semibold">{{ c.who }} · {{ c.get_reason_display }}{% if c.over_limit %} · acima do limite{% endif %}{% if c.cancelled_at %} · {% if c.cancel_reason %}anulado{% else %}apagado{% endif %}{% endif %}</p>
     <p class="text-sm">{% for l in c.lines.all %}{{ l.item.name }} {{ l.quantity|quantidade:l.item.unit }}{% if not forloop.last %} · {% endif %}{% endfor %} · {% if c.value is not None %}{{ c.value|euros }}{% else %}sem custo{% endif %}</p>
     {% if c.note %}<p class="text-sm text-ardosia">{{ c.note }}</p>{% endif %}
     {% if c.cancelled_at %}
-    <p class="text-xs text-ardosia">Anulado por {{ c.cancelled_by }} a {{ c.cancelled_at|date:"d/m H:i" }}: {{ c.cancel_reason }}</p>
+    {# Os apagados ficam à vista do gestor, esbatidos: o stock já voltou e o histórico guarda quem foi. #}
+    <p class="text-xs text-ardosia">{% if c.cancel_reason %}Anulado{% else %}Apagado{% endif %} por {{ c.cancelled_by }} a {{ c.cancelled_at|date:"d/m H:i" }}{% if c.cancel_reason %}: {{ c.cancel_reason }}{% endif %}</p>
     {% elif pode_registar %}
-    <form method="post" action="{% url 'inventory:consumo_anular' c.pk %}" class="mt-1 flex flex-wrap items-center gap-3" x-data="{ aberto: false }">
+    <form method="post" action="{% url 'inventory:consumo_anular' c.pk %}" class="mt-2 flex items-center gap-2.5">
       {% csrf_token %}
-      <a x-show="!aberto" href="{% url 'inventory:consumo_alterar' c.pk %}" class="text-xs text-ardosia underline underline-offset-2 hover:text-carvao">Alterar</a>
-      <button type="button" x-show="!aberto" x-on:click="aberto = true" class="text-xs text-ardosia underline underline-offset-2 hover:text-carvao">Anular</button>
-      <input x-show="aberto" x-cloak type="text" name="motivo" required maxlength="200" placeholder="Motivo da anulação" class="campo-input w-64">
-      <button x-show="aberto" x-cloak type="submit" class="text-xs font-semibold text-perigo underline underline-offset-2">Anular e repor o stock</button>
+      <a href="{% url 'inventory:consumo_alterar' c.pk %}" class="icone-acao" aria-label="Alterar consumo" title="Alterar">{% icone "lapis" "h-4 w-4" %}</a>
+      {% include "components/apagar.html" with label="Apagar consumo" confirmar="Apagar" abre="direita" %}
     </form>
     {% endif %}
   </article>
