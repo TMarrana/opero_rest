@@ -74,7 +74,8 @@ Ecrãs que só foram verificados pelos testes ou pelo texto da página, sem ning
 
 ## 6. Infraestrutura e produção
 
-- [ ] **Escolher o hosting e montar o ambiente de demonstração:** domínio (a marca é Opero) com DNS wildcard e certificado `*.opero.pt`, `OPERO_BASE_DOMAIN` e `DJANGO_ALLOWED_HOSTS=.opero.pt`, HTTPS, utilizadores de teste. Bloqueia a Fase 4.
+- [x] **Hosting escolhido a 2026-12-16:** VPS na UE com Caddy, gunicorn e PostgreSQL (ver `plan.md`, secção 12). Falta registar o domínio (`opero.pt` está ocupado; escolhido `opero.com.pt`) e passar o DNS para o Cloudflare.
+- [ ] **Montar o ambiente de demonstração:** domínio (a marca é Opero) com DNS wildcard e certificado `*.opero.pt`, `OPERO_BASE_DOMAIN` e `DJANGO_ALLOWED_HOSTS=.opero.pt`, HTTPS, utilizadores de teste. Bloqueia a Fase 4.
 - [ ] **Política de backups:** frequência, retenção, e um restauro testado pelo menos uma vez.
 - [ ] **Envio de emails** (recuperação de password, avisos, encomendas aos fornecedores). Até lá, a password esquecida resolve-se com uma provisória gerada pelo gerente.
 - [ ] Cache partilhada em produção (a cache em base de dados do Django chega) para o bloqueio do código de ponto e os tokens do quiosque, com vários processos.
