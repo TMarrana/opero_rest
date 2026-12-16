@@ -19,8 +19,8 @@ Bloqueiam fases ou o piloto. A proposta de cada uma está na secção 12 do plan
 - [x] **Stock negativo causado pelas vendas** (Fase 14). Decidido a 2026-10-27: só os movimentos de origem venda o deixam negativo, e o artigo fica assinalado para contar. Já está construído. Falta dar conhecimento à AT.
 - [x] **Pergunta na saída tardia (R-012).** Decidido a 2026-10-27: entra, como pedido de correção ao gerente. Já está construído. Falta dar conhecimento à AT.
 - [x] **Nome da marca e domínio.** Decidido a 2026-10-27: Opero. O domínio escolhe-se com o hosting (secção 6). Falta dar conhecimento à AT.
-- [x] **Isolamento entre clientes.** Decidido a 2026-10-27: subdomínio por grupo (`<endereço>.opero.pt`), desde o piloto. Já está construído. Falta dar conhecimento à AT.
-- [x] **Cliente piloto e disponibilidade semanal AT/TM.** Decidido a 2026-10-27: a Peco, que é o cliente de teste, com duas casas (Peco no Mercado e Peco no Foco), em `peco.opero.pt`. Sem calendário fixo: a AT e o TM estão em contacto constante.
+- [x] **Isolamento entre clientes.** Decidido a 2026-10-27: subdomínio por grupo (`<endereço>.opero.com.pt`; o `opero.pt` estava ocupado), desde o piloto. Já está construído. Falta dar conhecimento à AT.
+- [x] **Cliente piloto e disponibilidade semanal AT/TM.** Decidido a 2026-10-27: a Peco, que é o cliente de teste, com duas casas (Peco no Mercado e Peco no Foco), em `peco.opero.com.pt`. Sem calendário fixo: a AT e o TM estão em contacto constante.
 
 ## 2. Contabilista e jurista (com a AT)
 
@@ -74,13 +74,14 @@ Ecrãs que só foram verificados pelos testes ou pelo texto da página, sem ning
 
 ## 6. Infraestrutura e produção
 
-- [x] **Hosting escolhido a 2026-12-16:** VPS na UE com Caddy, gunicorn e PostgreSQL (ver `plan.md`, secção 12). Falta registar o domínio (`opero.pt` está ocupado; escolhido `opero.com.pt`) e passar o DNS para o Cloudflare.
-- [ ] **Montar o ambiente de demonstração:** domínio (a marca é Opero) com DNS wildcard e certificado `*.opero.pt`, `OPERO_BASE_DOMAIN` e `DJANGO_ALLOWED_HOSTS=.opero.pt`, HTTPS, utilizadores de teste. Bloqueia a Fase 4.
-- [ ] **Política de backups:** frequência, retenção, e um restauro testado pelo menos uma vez.
+- [x] **Hosting escolhido a 2026-12-16:** VPS na UE com Caddy, gunicorn e PostgreSQL (ver `plan.md`, secção 12). Domínio `opero.com.pt` registado na PTServidor a 2026-12-16 (o `opero.pt` está ocupado) e delegado ao Cloudflare (confirmado pelo DNS a 2026-12-16). Fornecedor escolhido: Hetzner CX23 numa VPS nova; backups em Scaleway Object Storage (`docs/deploy.md`, secção 7). Falta ver a zona «Active» no Cloudflare, criar a VPS e a conta/bucket do Scaleway.
+- [ ] **Montar o ambiente de demonstração:** domínio (a marca é Opero) com DNS wildcard e certificado `*.opero.com.pt`, `OPERO_BASE_DOMAIN` e `DJANGO_ALLOWED_HOSTS=.opero.com.pt`, HTTPS, utilizadores de teste. Bloqueia a Fase 4.
+- [x] **Política de backups decidida a 2026-12-16:** diário, cifrado, 30 dias, em Scaleway Object Storage.
+- [ ] **Backups: criar a conta e o bucket no Scaleway** (regra de 30 dias, chave só para o bucket) e fazer **um restauro testado** antes do piloto.
 - [ ] **Envio de emails** (recuperação de password, avisos, encomendas aos fornecedores). Até lá, a password esquecida resolve-se com uma provisória gerada pelo gerente.
 - [ ] Cache partilhada em produção (a cache em base de dados do Django chega) para o bloqueio do código de ponto e os tokens do quiosque, com vários processos.
 - [ ] `collectstatic` e build do Tailwind com `--minify`, sem watch.
-- [ ] Correr o `pytest` contra PostgreSQL, para os locks e as constraints serem testados de verdade.
+- [x] Correr o `pytest` contra PostgreSQL, para os locks e as constraints serem testados de verdade. Feito a 2026-12-16: o CI do PR #3 correu `migrate` e `pytest --migrations` em PostgreSQL 16, verde.
 - [ ] Corrigir os bugs P0 e P1 dos testes funcionais da AT, quando os houver.
 
 ## 7. Arrumação (opcional)
