@@ -18,6 +18,7 @@ from django.views import View
 from attendance.month import month_range, next_month, previous_month
 from core import exports
 from core.mixins import AdminRequiredMixin, ManagerRequiredMixin
+from core.utils import data_do_texto, mes_do_texto
 
 from . import reports, stock
 from .forms import ImportForm, SalesSettingsForm
@@ -29,23 +30,13 @@ MAX_DIAS = 366
 DIAS_STOCK = 30
 
 
-def _data(valor):
-    try:
-        return datetime.date.fromisoformat(valor)
-    except (TypeError, ValueError):
-        return None
-
-
 def _periodo(request):
     """(início, fim, mês ou None). Um intervalo `de`/`ate` válido manda;
     senão o mês pedido; senão o mês do último dia importado."""
-    de, ate = _data(request.GET.get("de")), _data(request.GET.get("ate"))
+    de, ate = data_do_texto(request.GET.get("de")), data_do_texto(request.GET.get("ate"))
     if de and ate and de <= ate and (ate - de).days < MAX_DIAS:
         return de, ate, None
-    try:
-        mes = datetime.datetime.strptime(request.GET.get("mes", ""), "%Y-%m").date()
-    except ValueError:
-        mes = (reports.ultimo_dia(request.restaurant) or timezone.localdate()).replace(day=1)
+    mes = mes_do_texto(request.GET.get("mes")) or (reports.ultimo_dia(request.restaurant) or timezone.localdate()).replace(day=1)
     inicio, fim = month_range(mes)
     return inicio, fim, mes
 
@@ -182,6 +173,14 @@ class SalesView(ManagerRequiredMixin, View):
             "totais": totais,
             "servicos": reports.por_servico(casa, inicio, fim),
             "mapa": reports.mapa_semana(casa, inicio, fim),
+            # Todo o histórico, para os botões 3 meses / 12 meses / Tudo.
+            "meses": reports.por_mes(casa),
+            # As linhas de tendência dos cartões, dia a dia no período.
+            # Só até ao último dia importado: os dias por importar não são zeros.
+            "tendencias": {
+                campo: [(l["dia"], l[campo]) for l in linhas if ultimo is None or l["dia"] <= ultimo]
+                for campo in ("total", "vendas", "ticket", "por_hora")
+            },
             "produtos": reports.por_produto(casa, inicio, fim)[:20],
             "familias": reports.por_familia(casa, inicio, fim),
             "regras": SalesSettings.for_restaurant(casa),

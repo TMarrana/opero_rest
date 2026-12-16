@@ -3,16 +3,16 @@ import datetime
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.dateparse import parse_date
 from django.views import View
 from django.views.generic import TemplateView
 
 from core import exports
 from core.mixins import ManagerRequiredMixin
-from core.utils import restaurant_scope
+from core.utils import data_do_texto, id_do_texto, mes_do_texto, restaurant_scope
 from sales.services import dia_de_servico
 from workers.models import Worker
 
@@ -46,7 +46,7 @@ class VacationListView(ManagerRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         qs = _scoped_requests(self.request)
-        trabalhador = self.request.GET.get("trabalhador", "")
+        trabalhador = id_do_texto(self.request.GET.get("trabalhador"))
         estado = self.request.GET.get("estado", "")
         historico = qs.exclude(status=VacationRequest.Status.PENDENTE)
         if trabalhador:
@@ -62,7 +62,7 @@ class VacationListView(ManagerRequiredMixin, TemplateView):
                 p.excede_saldo = p.days_taken > p.saldo
         ctx["pendentes"] = pendentes
         # O «hoje» dos ecrãs: de madrugada ainda é o dia de serviço anterior.
-        ctx["hoje"] = dia_de_servico(self.request.restaurant) if self.request.restaurant else timezone.localdate()
+        ctx["hoje"] = dia_de_servico(self.request.restaurant)
         ctx["historico"] = historico[:100]
         ctx["workers"] = restaurant_scope(self.request, Worker.objects.filter(is_active=True))
         ctx["estados"] = [
@@ -72,15 +72,15 @@ class VacationListView(ManagerRequiredMixin, TemplateView):
         ctx["filtros"] = {"trabalhador": trabalhador, "estado": estado}
         return ctx
 
-
     def get(self, request, *args, **kwargs):
         formato = exports.formato_pedido(request)
         if formato:
             # Os pendentes e o histórico, com os filtros do histórico, sem o
             # limite de 100 do ecrã.
             qs = _scoped_requests(request).order_by("start_date", "worker__full_name")
-            if request.GET.get("trabalhador"):
-                qs = qs.filter(worker_id=request.GET["trabalhador"])
+            trabalhador = id_do_texto(request.GET.get("trabalhador"))
+            if trabalhador:
+                qs = qs.filter(worker_id=trabalhador)
             if request.GET.get("estado"):
                 qs = qs.filter(status=request.GET["estado"])
             return exports.responder(formato, [_tabela_ausencias(qs)], "ausencias")
@@ -132,7 +132,11 @@ class VacationCreateView(ManagerRequiredMixin, View):
 
 
 class VacationDecideView(ManagerRequiredMixin, View):
+    ACOES = ("aprovar", "recusar")
+
     def post(self, request, pk, acao):
+        if acao not in self.ACOES:
+            raise Http404
         pedido = get_object_or_404(_scoped_requests(request), pk=pk)
         form = DecisionForm(request.POST)
         form.is_valid()
@@ -191,12 +195,7 @@ class AllowanceListView(ManagerRequiredMixin, View):
 
 def _mes(request):
     """Primeiro dia do mês pedido em ?mes=AAAA-MM; sem ele, o mês atual."""
-    valor = request.GET.get("mes") or request.POST.get("mes") or ""
-    try:
-        ano, mes = (int(x) for x in valor.split("-"))
-        return datetime.date(ano, mes, 1)
-    except ValueError:
-        return timezone.localdate().replace(day=1)
+    return mes_do_texto(request.GET.get("mes") or request.POST.get("mes")) or timezone.localdate().replace(day=1)
 
 
 def _url_mes(dia):
@@ -296,7 +295,9 @@ class CalendarCellView(ManagerRequiredMixin, View):
     def get(self, request, worker, dia):
         restaurant = request.restaurant
         worker = self._worker(request, worker)
-        dia = parse_date(dia)
+        dia = data_do_texto(dia)
+        if dia is None:
+            raise Http404
         ausencias = list(
             worker.vacation_requests.filter(
                 status__in=[VacationRequest.Status.APROVADO, VacationRequest.Status.PENDENTE],
@@ -326,7 +327,9 @@ class CalendarCellView(ManagerRequiredMixin, View):
     def post(self, request, worker, dia):
         restaurant = request.restaurant
         worker = self._worker(request, worker)
-        dia = parse_date(dia)
+        dia = data_do_texto(dia)
+        if dia is None:
+            raise Http404
         acao = request.POST.get("acao")
         try:
             if acao == "marcar":

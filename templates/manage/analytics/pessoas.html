@@ -50,11 +50,11 @@ casa principal, que as aprova.{% endcomment %}
       </tbody>
     </table>
   </div>
-  <p class="border-t border-linha px-6 py-3 text-xs text-ardosia">
+  <p class="border-t border-linha px-cartao py-3 text-xs text-ardosia">
     Os desvios comparam o ponto com os turnos publicados desta casa, com {{ tolerancia }} minutos de tolerância. Um turno sem nenhuma marcação é uma falta de marcação. Um registo por resolver não conta horas. As ausências contam os dias como o pedido.
   </p>
   {% else %}
-  <p class="px-6 py-10 text-center text-sm text-ardosia">Ninguém trabalhou nesta casa neste período.</p>
+  <p class="px-cartao py-10 text-center text-sm text-ardosia">Ninguém trabalhou nesta casa neste período.</p>
   {% endif %}
 </section>
 
@@ -71,7 +71,7 @@ casa principal, que as aprova.{% endcomment %}
       </tbody>
     </table>
     {% else %}
-    <p class="px-6 py-10 text-center text-sm text-ardosia">Sem registos neste período.</p>
+    <p class="px-cartao py-10 text-center text-sm text-ardosia">Sem registos neste período.</p>
     {% endif %}
   </section>
 
@@ -87,7 +87,7 @@ casa principal, que as aprova.{% endcomment %}
       </tbody>
     </table>
     {% else %}
-    <p class="px-6 py-10 text-center text-sm text-ardosia">Nenhuma ausência aprovada neste período.</p>
+    <p class="px-cartao py-10 text-center text-sm text-ardosia">Nenhuma ausência aprovada neste período.</p>
     {% endif %}
   </section>
 </div>
@@ -125,9 +125,9 @@ casa principal, que as aprova.{% endcomment %}
       </tbody>
     </table>
   </div>
-  {% if c.desvios|length > 60 %}<p class="border-t border-linha px-6 py-3 text-xs text-ardosia">Os primeiros 60. A exportação tem os {{ c.desvios|length }}.</p>{% endif %}
+  {% if c.desvios|length > 60 %}<p class="border-t border-linha px-cartao py-3 text-xs text-ardosia">Os primeiros 60. A exportação tem os {{ c.desvios|length }}.</p>{% endif %}
   {% else %}
-  <p class="px-6 py-10 text-center text-sm text-ardosia">Nenhum atraso nem falta de marcação face aos turnos publicados.</p>
+  <p class="px-cartao py-10 text-center text-sm text-ardosia">Nenhum atraso nem falta de marcação face aos turnos publicados.</p>
   {% endif %}
 </section>
 {% endfor %}

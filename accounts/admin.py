@@ -20,7 +20,7 @@ class CustomUserAdmin(UserAdmin):
         (None, {"fields": ("email", "password")}),
         ("Informação pessoal", {"fields": ("first_name", "last_name")}),
         ("Opero", {"fields": ("organization", "is_group_admin", "restaurant", "role")}),
-        ("Permissões", {"fields": ("is_active", "is_staff", "is_superuser", "groups")}),
+        ("Permissões", {"fields": ("is_active", "is_staff", "is_superuser")}),
         ("Datas", {"fields": ("last_login", "date_joined")}),
     )
     add_fieldsets = (

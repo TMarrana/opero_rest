@@ -9,7 +9,7 @@
 <form method="post" class="mt-6 max-w-2xl space-y-5">
   {% csrf_token %}
   <input type="hidden" name="semana" value="{{ semana|date:'Y-m-d' }}">
-  <div class="cartao space-y-5 p-6">
+  <div class="cartao space-y-5 p-cartao">
     {% include "components/campo.html" with field=form.template %}
     <fieldset>
       <legend class="text-sm font-medium">Dias</legend>

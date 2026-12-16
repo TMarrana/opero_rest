@@ -8,7 +8,7 @@
 
 <form method="post" class="mt-6 max-w-lg space-y-5">
   {% csrf_token %}
-  <div class="cartao p-6">
+  <div class="cartao p-cartao">
     {% include "components/campo.html" with field=form.meals_per_shift ajuda="Vazio: sem limite. Passar o limite não impede o registo: o consumo fica assinalado e aparece no mapa do mês." %}
   </div>
   <div class="flex justify-end gap-3">

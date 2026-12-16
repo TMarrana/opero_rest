@@ -79,9 +79,6 @@ class WorkerFormView(ManagerRequiredMixin, View):
     def post(self, request, pk=None):
         worker = self._get_worker(request, pk)
         restaurant = request.restaurant
-        if restaurant is None:
-            messages.error(request, "Ainda não há restaurante configurado. Crie-o no admin primeiro.")
-            return redirect("workers:lista")
         # Lido antes da validação: o is_valid() já escreve o POST na instância.
         estava_ativo = worker is not None and worker.is_active
         form = WorkerForm(request.POST, instance=worker, restaurant=restaurant)
@@ -151,6 +148,7 @@ class WorkerDeactivateView(ManagerRequiredMixin, View):
 
 
 def _pode_gerir_conta(request, conta):
+    """O perfil da conta nesta casa é um dos que o perfil de quem pede gere (secção 7)."""
     return perfil_na_casa(conta, request.restaurant) in roles_que_gere(request.role)
 
 
@@ -193,7 +191,7 @@ class WorkerAccountView(ManagerRequiredMixin, View):
     template_name = "manage/workers/conta.html"
 
     def _pode_gerir(self, request, conta):
-        return conta != request.user and perfil_na_casa(conta, request.restaurant) in roles_que_gere(request.role)
+        return conta != request.user and _pode_gerir_conta(request, conta)
 
     def _render(self, request, worker, **extra):
         contexto = {"worker": worker, "conta": worker.user}

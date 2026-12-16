@@ -157,16 +157,22 @@ def _text(elem, path, default=""):
     return alvo.text.strip()
 
 
+def _numero(valor, campo, tipo=Decimal):
+    """O texto de um campo como número; um valor estragado recusa o ficheiro
+    com uma mensagem, e não com um erro da aplicação."""
+    try:
+        return tipo(valor)
+    except (InvalidOperation, ValueError) as exc:
+        raise SaftError(f"O campo {campo} tem um valor que não é um número: {valor}.") from exc
+
+
 def _decimal(elem, path, default=None):
     valor = _text(elem, path)
     if not valor:
         if default is not None:
             return default
         raise SaftError(f"Falta o campo {path} num documento.")
-    try:
-        return Decimal(valor)
-    except InvalidOperation as exc:
-        raise SaftError(f"O campo {path} tem um valor que não é um número: {valor}.") from exc
+    return _numero(valor, path)
 
 
 def _date(valor, campo):
@@ -190,7 +196,7 @@ def _header(elem):
 def _line(elem):
     taxa = _text(elem, "Tax/TaxPercentage")
     return Line(
-        number=int(_text(elem, "LineNumber", "0") or 0),
+        number=_numero(_text(elem, "LineNumber") or "0", "LineNumber", int),
         product_code=_text(elem, "ProductCode"),
         description=_text(elem, "ProductDescription") or _text(elem, "Description"),
         quantity=_decimal(elem, "Quantity", Decimal(0)),
@@ -198,7 +204,7 @@ def _line(elem):
         unit_price=_decimal(elem, "UnitPrice", Decimal(0)),
         credit=_decimal(elem, "CreditAmount", Decimal(0)),
         debit=_decimal(elem, "DebitAmount", Decimal(0)),
-        tax_rate=Decimal(taxa) if taxa else None,
+        tax_rate=_numero(taxa, "Tax/TaxPercentage") if taxa else None,
     )
 
 
@@ -260,7 +266,7 @@ def parse(raw, on_header=None):
                     other_types += 1
                 elem.clear()
             elif nome in ("TotalDebit", "TotalCredit") and pai == "SalesInvoices":
-                control[nome] = Decimal(elem.text.strip()) if elem.text else None
+                control[nome] = _numero(elem.text.strip(), nome) if elem.text else None
             elif nome in _SKIP:
                 elem.clear()
             pilha.pop()

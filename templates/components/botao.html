@@ -1,10 +1,11 @@
-{% comment %}
+{% load interface %}{% comment %}
 Botão em pílula (secção 4). Parâmetros:
   label      — texto (obrigatório)
   variante   — primario (default, verde) | acento (laranja) | perigo | servico | fantasma
   tamanho    — "sm" para a versão baixa das linhas de tabela
   type       — atributo type (default "submit")
   href       — se presente, renderiza <a> em vez de <button>
+  icone      — nome de um ícone (tag `icone`), à esquerda do texto; "lapis" nos de editar
   hx_post / hx_target / hx_swap — atributos HTMX opcionais
 Regra: `acento` é a ação principal da página, uma por ecrã, no cabeçalho;
 `perigo` só em ações irreversíveis; `servico` só em estados de turno ou
@@ -23,7 +24,7 @@ aprovação. Todos os botões mostram indicador de loading durante pedidos HTMX.
 {% endif %}
 {% if href %}
 <a href="{{ href }}"
-   class="btn {% if tamanho == 'sm' %}btn-sm{% endif %} {{ classes_variante }} {{ classes_extra }}">{{ label }}</a>
+   class="btn {% if tamanho == 'sm' %}btn-sm{% endif %} {{ classes_variante }} {{ classes_extra }}">{% if icone %}{% icone icone "h-4 w-4 shrink-0" %}{% endif %}{{ label }}</a>
 {% else %}
 <button type="{{ type|default:'submit' }}"
         {% if hx_post %}hx-post="{{ hx_post }}"{% endif %}
@@ -31,7 +32,7 @@ aprovação. Todos os botões mostram indicador de loading durante pedidos HTMX.
         {% if hx_swap %}hx-swap="{{ hx_swap }}"{% endif %}
         {% if desativado %}disabled{% endif %}
         class="btn {% if tamanho == 'sm' %}btn-sm{% endif %} {{ classes_variante }} {{ classes_extra }}">
-  <span class="quando-parado">{{ label }}</span>
+  <span class="quando-parado inline-flex items-center gap-2">{% if icone %}{% icone icone "h-4 w-4 shrink-0" %}{% endif %}{{ label }}</span>
   <span class="htmx-indicator" aria-hidden="true">···</span>
 </button>
 {% endif %}

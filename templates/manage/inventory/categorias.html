@@ -1,6 +1,7 @@
 {% extends "base_manage.html" %}
 {% block title %}Categorias{% endblock %}
 {% block content %}
+{% load interface %}
 <div class="flex flex-wrap items-end justify-between gap-4">
   <h1 class="titulo-pagina">Categorias</h1>
 </div>
@@ -17,22 +18,26 @@
           <td class="font-medium">{{ c.name }}</td>
           <td class="td-dados">{{ c.items.count }}</td>
           <td class="text-right">
-            <a href="{% url 'inventory:categoria_editar' c.pk %}" class="mr-1.5 link-acao">Renomear</a>
-            <button type="button" x-data
-                    x-on:click="$dispatch('abrir-modal', { id: 'eliminar-{{ c.pk }}' })"
-                    class="link-acao-perigo">Eliminar</button>
+            <span class="acoes-linha">
+              <a href="{% url 'inventory:categoria_editar' c.pk %}" class="icone-acao" aria-label="Renomear {{ c.name }}" title="Renomear">{% icone "lapis" "h-4 w-4" %}</a>
+              {# Só se eliminam categorias sem artigos (o servidor recusa as outras). #}
+              <form method="post" action="{% url 'inventory:categoria_eliminar' c.pk %}" class="inline-flex">
+                {% csrf_token %}
+                {% include "components/apagar.html" with label="Eliminar categoria" confirmar="Eliminar" %}
+              </form>
+            </span>
           </td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
     {% else %}
-    <div class="px-6 py-12 text-center text-sm text-ardosia">Ainda não há categorias. Crie a primeira ao lado.</div>
+    <div class="px-cartao py-12 text-center text-sm text-ardosia">Ainda não há categorias. Crie a primeira ao lado.</div>
     {% endif %}
   </div>
 
   <div>
-    <form method="post" class="cartao space-y-4 p-6">
+    <form method="post" class="cartao space-y-4 p-cartao">
       {% csrf_token %}
       <h2 class="cartao-titulo">Nova categoria</h2>
       {% include "components/campo.html" with field=form.name %}
@@ -41,10 +46,4 @@
   </div>
 </div>
 
-{% for c in categorias %}
-{% url 'inventory:categoria_eliminar' c.pk as url_eliminar %}
-{% with cid=c.pk|stringformat:"s" %}
-{% include "components/modal.html" with id="eliminar-"|add:cid titulo="Eliminar esta categoria?" corpo="Só é possível eliminar categorias sem artigos. Esta ação não se desfaz." confirmar_label="Eliminar categoria" form_action=url_eliminar %}
-{% endwith %}
-{% endfor %}
 {% endblock %}

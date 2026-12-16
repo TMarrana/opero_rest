@@ -14,7 +14,7 @@ estado do dia é só para leitura; o ponto pica-se no tablet.{% endcomment %}
   </div>
 </header>
 
-<section class="cartao-perfil mt-5 p-5" aria-label="Estado de hoje">
+<section class="cartao-perfil mt-5 p-cartao" aria-label="Estado de hoje">
   <span class="avatar h-14 w-14 text-lg">{{ worker.full_name|iniciais }}</span>
   <p class="mt-3 font-display text-2xl font-bold leading-tight">Olá, {{ worker.full_name }}</p>
   <p class="mt-3 inline-flex max-w-full items-center gap-2 rounded-full border border-creme/10 bg-creme/10 px-3 py-1.5 text-sm font-semibold text-ambar">
@@ -39,7 +39,7 @@ estado do dia é só para leitura; o ponto pica-se no tablet.{% endcomment %}
   <div class="cartao-cabecalho"><h2 class="cartao-titulo">Turno de hoje</h2></div>
   <ul class="divide-y divide-linha">
     {% for t in turnos_hoje %}
-    <li class="flex items-center gap-4 px-6 py-3.5">
+    <li class="flex items-center gap-4 px-cartao py-3.5">
       <span class="mosaico h-10 w-10 bg-floresta-100 text-floresta">{% icone "turnos" "h-[18px] w-[18px]" %}</span>
       <span>
         <span class="block font-dados text-base font-semibold">{{ t.start_at|date:"H:i" }}&ndash;{{ t.end_at|date:"H:i" }}</span>
@@ -50,15 +50,15 @@ estado do dia é só para leitura; o ponto pica-se no tablet.{% endcomment %}
     <li class="px-5 py-4 text-sm text-ardosia">Sem turno publicado para hoje.</li>
     {% endfor %}
   </ul>
-  <p class="border-t border-linha bg-neutro-50 px-6 py-3.5 text-xs text-ardosia">O ponto pica-se no tablet do restaurante.</p>
+  <p class="border-t border-linha bg-neutro-50 px-cartao py-3.5 text-xs text-ardosia">O ponto pica-se no tablet do restaurante.</p>
 </section>
 
 <div class="mt-4 grid grid-cols-2 gap-3">
-  <div class="cartao flex items-center gap-3 p-6">
+  <div class="cartao flex items-center gap-3 p-cartao">
     <span class="mosaico mosaico-servico">{% icone "relogio" %}</span>
     <dl><dt class="text-xs text-ardosia">Hoje</dt><dd class="font-dados text-xl font-bold">{{ totais.hoje }}</dd></dl>
   </div>
-  <div class="cartao flex items-center gap-3 p-6">
+  <div class="cartao flex items-center gap-3 p-cartao">
     <span class="mosaico mosaico-ambar">{% icone "calendario" %}</span>
     <dl><dt class="text-xs text-ardosia">Semana</dt><dd class="font-dados text-xl font-bold">{{ totais.semana }}</dd></dl>
   </div>

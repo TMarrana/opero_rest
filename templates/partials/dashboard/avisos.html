@@ -2,43 +2,43 @@
 {% comment %}Coisas por resolver na equipa. Cada aviso diz quantas são e
 leva até elas (secção 9).{% endcomment %}
 {% if ferias_pendentes_total or pedidos_correcao or por_resolver or por_aprovar or vendas_atraso or sobrepostos %}
-<section class="cartao mt-8" aria-labelledby="por-tratar">
+<section class="cartao mt-intervalo" aria-labelledby="por-tratar">
   <div class="cartao-cabecalho">
     <h2 id="por-tratar" class="cartao-titulo">Por tratar</h2>
   </div>
   <ul class="divide-y divide-linha">
     {% if por_aprovar %}
-    <li><a href="{% url 'attendance:mes' %}?mes={{ mes_por_fechar|date:'Y-m' }}" class="flex items-center gap-4 px-6 py-3.5 text-sm transition-colors hover:bg-neutro-50">
+    <li><a href="{% url 'attendance:mes' %}?mes={{ mes_por_fechar|date:'Y-m' }}" class="flex items-center gap-4 px-cartao py-3 text-sm transition-colors hover:bg-neutro-50">
       <span class="mosaico h-10 w-10 bg-ambar-50 text-ambar-700">{% icone "cadeado" "h-[18px] w-[18px]" %}</span>
       <span class="flex-1">O mês de <span class="font-dados">{{ mes_por_fechar|nome_do_mes }} de {{ mes_por_fechar|date:"Y" }}</span> está por fechar: <span class="font-dados font-semibold">{{ por_aprovar }}</span> trabalhador{{ por_aprovar|pluralize:"es" }} por aprovar</span>
       <span class="link-acao">Fechar</span></a></li>
     {% endif %}
     {% if vendas_atraso %}
-    <li><a href="{% url 'sales:importar' %}" class="flex items-center gap-4 px-6 py-3.5 text-sm transition-colors hover:bg-neutro-50">
+    <li><a href="{% url 'sales:importar' %}" class="flex items-center gap-4 px-cartao py-3 text-sm transition-colors hover:bg-neutro-50">
       <span class="mosaico h-10 w-10 bg-floresta-100 text-floresta">{% icone "carregar" "h-[18px] w-[18px]" %}</span>
       <span class="flex-1">As vendas param a <span class="font-dados">{{ ultimo_dia_vendas|date:"d/m" }}</span>: há <span class="font-dados font-semibold">{{ vendas_atraso }}</span> dias sem importar o SAF-T</span>
       <span class="link-acao">Importar</span></a></li>
     {% endif %}
     {% if ferias_pendentes_total %}
-    <li><a href="{% url 'vacations:lista' %}" class="flex items-center gap-4 px-6 py-3.5 text-sm transition-colors hover:bg-neutro-50">
+    <li><a href="{% url 'vacations:lista' %}" class="flex items-center gap-4 px-cartao py-3 text-sm transition-colors hover:bg-neutro-50">
       <span class="mosaico h-10 w-10 bg-ambar-50 text-ambar-700">{% icone "calendario" "h-[18px] w-[18px]" %}</span>
       <span class="flex-1"><span class="font-dados font-semibold">{{ ferias_pendentes_total }}</span> pedido{{ ferias_pendentes_total|pluralize }} de férias por decidir{% if ferias_pendentes_passadas %}, <span class="font-dados font-semibold">{{ ferias_pendentes_passadas }}</span> com datas passadas{% endif %}</span>
       <span class="link-acao">Decidir</span></a></li>
     {% endif %}
     {% if pedidos_correcao %}
-    <li><a href="{% url 'attendance:pedidos' %}" class="flex items-center gap-4 px-6 py-3.5 text-sm transition-colors hover:bg-neutro-50">
+    <li><a href="{% url 'attendance:pedidos' %}" class="flex items-center gap-4 px-cartao py-3 text-sm transition-colors hover:bg-neutro-50">
       <span class="mosaico h-10 w-10 bg-ambar-50 text-ambar-700">{% icone "lapis" "h-[18px] w-[18px]" %}</span>
       <span class="flex-1"><span class="font-dados font-semibold">{{ pedidos_correcao }}</span> pedido{{ pedidos_correcao|pluralize }} de correção de ponto por decidir</span>
       <span class="link-acao">Decidir</span></a></li>
     {% endif %}
     {% if por_resolver %}
-    <li><a href="{% url 'attendance:pedidos' %}" class="flex items-center gap-4 px-6 py-3.5 text-sm transition-colors hover:bg-alerta-50">
+    <li><a href="{% url 'attendance:pedidos' %}" class="flex items-center gap-4 px-cartao py-3 text-sm transition-colors hover:bg-alerta-50">
       <span class="mosaico h-10 w-10 bg-alerta-50 text-alerta">{% icone "alerta" "h-[18px] w-[18px]" %}</span>
       <span class="flex-1"><span class="font-dados font-semibold text-alerta">{{ por_resolver }}</span> registo{{ por_resolver|pluralize }} de ponto por resolver: entrada sem saída</span>
       <span class="link-acao">Ver</span></a></li>
     {% endif %}
     {% if sobrepostos %}
-    <li><a href="{% url 'attendance:pedidos' %}#sobrepostos" class="flex items-center gap-4 px-6 py-3.5 text-sm transition-colors hover:bg-perigo-50">
+    <li><a href="{% url 'attendance:pedidos' %}#sobrepostos" class="flex items-center gap-4 px-cartao py-3 text-sm transition-colors hover:bg-perigo-50">
       <span class="mosaico h-10 w-10 bg-perigo-50 text-perigo">{% icone "relogio" "h-[18px] w-[18px]" %}</span>
       <span class="flex-1"><span class="font-dados font-semibold text-perigo">{{ sobrepostos }}</span> registo{{ sobrepostos|pluralize }} de ponto sobreposto{{ sobrepostos|pluralize }}: pode{{ sobrepostos|pluralize:"m" }} ser erro{{ sobrepostos|pluralize }}</span>
       <span class="link-acao">Rever</span></a></li>

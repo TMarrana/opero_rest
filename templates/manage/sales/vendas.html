@@ -1,5 +1,5 @@
 {% extends "base_manage.html" %}
-{% load ponto vendas %}
+{% load ponto vendas graficos %}
 {% block title %}Vendas{% endblock %}
 {% block content %}
 {% comment %}Vendas lidas do SAF-T (Fase 10). Tudo por dia de serviço, sem
@@ -18,7 +18,7 @@ anulados, com as notas de crédito a abater. Os valores são sem IVA.{% endcomme
 </div>
 
 {% if not tem_importacoes %}
-<div class="mt-6 cartao px-6 py-12 text-center">
+<div class="mt-6 cartao px-cartao py-12 text-center">
   <p class="secao-titulo">Ainda não há vendas.</p>
   <p class="mt-1 text-sm text-ardosia">Comece por importar o ficheiro SAF-T de faturação que o POS exporta, por exemplo o do último mês.</p>
 </div>
@@ -47,27 +47,31 @@ anulados, com as notas de crédito a abater. Os valores são sem IVA.{% endcomme
 
 {# ---- Resumo do período, comparado com o anterior ---- #}
 <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-  <div class="cartao p-6">
+  <div class="cartao p-cartao">
     <p class="rotulo">Vendas sem IVA</p>
-    <p class="mt-1 font-dados text-2xl font-semibold">{{ atual.total|euros }}</p>
-    <p class="font-dados text-xs text-ardosia">{{ var_total|variacao }}</p>
+    <p class="mt-1 font-dados text-2xl font-semibold"{% if atual.total is not None %} data-contar="{{ atual.total|stringformat:'s' }}"{% endif %}>{{ atual.total|euros }}</p>
+    <p class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-ardosia">{% include "components/variacao.html" with valor=var_total %}{% if var_total is not None %}<span>vs período anterior</span>{% endif %}</p>
+    <div class="mt-3">{% sparkline tendencias.total "euros" "Vendas por dia" %}</div>
   </div>
-  <div class="cartao p-6">
+  <div class="cartao p-cartao">
     <p class="rotulo">Documentos de venda</p>
-    <p class="mt-1 font-dados text-2xl font-semibold">{{ atual.vendas|numero }}</p>
-    <p class="font-dados text-xs text-ardosia">{{ var_vendas|variacao }}{% if atual.notas %}{% if var_vendas is not None %} · {% endif %}{{ atual.notas }} nota{{ atual.notas|pluralize }} de crédito{% endif %}</p>
+    <p class="mt-1 font-dados text-2xl font-semibold"{% if atual.vendas is not None %} data-contar="{{ atual.vendas|stringformat:'s' }}"{% endif %}>{{ atual.vendas|numero }}</p>
+    <p class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-ardosia">{% include "components/variacao.html" with valor=var_vendas %}{% if atual.notas %}<span>{{ atual.notas }} nota{{ atual.notas|pluralize }} de crédito</span>{% endif %}</p>
+    <div class="mt-3">{% sparkline tendencias.vendas "numero" "Documentos por dia" %}</div>
   </div>
-  <div class="cartao p-6">
+  <div class="cartao p-cartao">
     <p class="rotulo">Ticket médio</p>
-    <p class="mt-1 font-dados text-2xl font-semibold">{{ atual.ticket|euros }}</p>
-    <p class="font-dados text-xs text-ardosia">{{ var_ticket|variacao }}</p>
+    <p class="mt-1 font-dados text-2xl font-semibold"{% if atual.ticket is not None %} data-contar="{{ atual.ticket|stringformat:'s' }}"{% endif %}>{{ atual.ticket|euros }}</p>
+    <p class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-ardosia">{% include "components/variacao.html" with valor=var_ticket %}</p>
+    <div class="mt-3">{% sparkline tendencias.ticket "euros" "Ticket médio por dia" %}</div>
   </div>
-  <div class="cartao p-6">
+  <div class="cartao p-cartao">
     <p class="rotulo">Vendas por hora trabalhada</p>
-    <p class="mt-1 font-dados text-2xl font-semibold">{{ totais.por_hora|euros }}</p>
+    <p class="mt-1 font-dados text-2xl font-semibold"{% if totais.por_hora is not None %} data-contar="{{ totais.por_hora|stringformat:'s' }}"{% endif %}>{{ totais.por_hora|euros }}</p>
     <p class="font-dados text-xs text-ardosia">
       {% if totais.horas %}{{ totais.horas|horas }} trabalhadas{% else %}sem horas de ponto{% endif %}{% if totais.custo_pessoal %} · pessoal {{ totais.custo_pessoal }} %{% endif %}
     </p>
+    <div class="mt-3">{% sparkline tendencias.por_hora "euros" "Vendas por hora trabalhada, por dia" %}</div>
   </div>
 </div>
 <p class="mt-2 text-xs text-ardosia">
@@ -77,6 +81,17 @@ anulados, com as notas de crédito a abater. Os valores são sem IVA.{% endcomme
 </p>
 
 {# ---- Por serviço: almoço e jantar, pela hora de mudança da casa ---- #}
+{# ---- Por mês: todo o histórico, com 3 meses · 12 meses · Tudo ---- #}
+{% if meses %}
+<section class="mt-6 cartao p-cartao">
+  <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+    <h2 class="cartao-titulo">Por mês</h2>
+    <span class="text-xs text-ardosia">Todo o histórico importado, não só o período escolhido.</span>
+  </div>
+  <div class="mt-3">{% barras_por_mes meses %}</div>
+</section>
+{% endif %}
+
 <section class="mt-6 cartao">
   <div class="cartao-cabecalho">
     <h2 class="cartao-titulo">Por serviço</h2>
@@ -99,7 +114,7 @@ anulados, com as notas de crédito a abater. Os valores são sem IVA.{% endcomme
         {% for s in servicos %}
         <tr>
           <td class="font-medium">{{ s.nome }}</td>
-          <td>{% if s.peso %}<div class="flex items-center gap-2"><div class="h-2 rounded bg-floresta" style="width: {{ s.peso|stringformat:'.1f' }}%"></div><span class="font-dados text-xs text-ardosia">{{ s.peso }} %</span></div>{% endif %}</td>
+          <td>{% if s.peso %}<div class="flex items-center gap-2"><div class="barra-proporcao h-2 rounded bg-floresta" style="width: {{ s.peso|stringformat:'.1f' }}%"></div><span class="font-dados text-xs text-ardosia">{{ s.peso }} %</span></div>{% endif %}</td>
           <td class="td-dados">{% if s.total %}{{ s.total|euros }}{% else %}<span class="text-ardosia">—</span>{% endif %}</td>
           <td class="td-dados">{{ s.vendas|default:"" }}</td>
           <td class="td-dados">{% if s.ticket %}{{ s.ticket|euros }}{% endif %}</td>
@@ -111,7 +126,7 @@ anulados, com as notas de crédito a abater. Os valores são sem IVA.{% endcomme
       </tbody>
     </table>
   </div>
-  <p class="border-t border-linha px-6 py-3.5 text-xs text-ardosia">
+  <p class="border-t border-linha px-cartao py-3.5 text-xs text-ardosia">
     O almoço vai até às <span class="font-dados">{{ regras.service_change_hour|stringformat:"02d" }}:00</span>; o jantar, daí até ao fim do dia de serviço.
     As horas trabalhadas cortam-se na mesma hora.
     {% if request.role == "ADMIN" %}A hora muda-se nas <a href="{% url 'sales:regras' %}" class="link-texto">regras de vendas</a>.{% endif %}
@@ -145,7 +160,7 @@ anulados, com as notas de crédito a abater. Os valores são sem IVA.{% endcomme
         {% for d in dias %}
         <tr>
           <td class="whitespace-nowrap font-dados text-sm {% if d.fim_de_semana %}font-semibold{% endif %}">{{ d.dia|date:"D d/m" }}</td>
-          <td><div class="h-2 rounded bg-floresta" style="width: {{ d.barra }}%"></div></td>
+          <td><div class="barra-proporcao h-2 rounded bg-floresta" style="width: {{ d.barra }}%"></div></td>
           <td class="td-dados">{% if d.total %}{{ d.total|euros }}{% else %}<span class="text-ardosia">—</span>{% endif %}</td>
           <td class="td-dados">{{ d.vendas|default:"" }}</td>
           <td class="td-dados">{% if d.ticket %}{{ d.ticket|euros }}{% endif %}</td>
@@ -169,7 +184,7 @@ anulados, com as notas de crédito a abater. Os valores são sem IVA.{% endcomme
       </tfoot>
     </table>
   </div>
-  <p class="border-t border-linha px-6 py-3.5 text-xs text-ardosia">
+  <p class="border-t border-linha px-cartao py-3.5 text-xs text-ardosia">
     As horas são as do ponto, sem pausas não pagas. Num dia sem ponto, usam-se as dos turnos publicados («prev.»).
     O dia de serviço vai até às <span class="font-dados">{{ regras.day_cutoff_hour|stringformat:"02d" }}:00</span> do dia seguinte.
   </p>
@@ -180,32 +195,9 @@ anulados, com as notas de crédito a abater. Os valores são sem IVA.{% endcomme
 <section class="mt-6 cartao">
   <div class="cartao-cabecalho">
     <h2 class="cartao-titulo">Por hora</h2>
-    <span class="text-xs text-ardosia">Soma do período. Mais escuro, mais vendas.</span>
+    <span class="text-xs text-ardosia">Soma do período, por dia da semana e hora. Mais escuro, mais vendas.</span>
   </div>
-  <div class="overflow-x-auto p-4">
-    <table class="w-full border-separate" style="border-spacing: 2px">
-      <thead>
-        <tr>
-          <th></th>
-          {% for h in mapa.horas %}<th class="font-dados text-[11px] font-normal text-ardosia">{{ h|stringformat:"02d" }}</th>{% endfor %}
-          <th class="th-dados pl-3 text-xs font-normal text-ardosia">Total</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for linha in mapa.linhas %}
-        <tr>
-          <th scope="row" class="pr-2 text-left text-xs font-medium">{{ linha.dia }}</th>
-          {% for c in linha.celulas %}
-          <td class="h-7 min-w-[1.75rem] rounded {% if not c.nivel %}bg-creme{% endif %}"
-              {% if c.nivel %}style="background-color: rgb(var(--cor-floresta) / {{ c.nivel|stringformat:'.2f' }})"{% endif %}
-              title="{{ linha.dia }} {{ c.hora|stringformat:'02d' }}h · {{ c.valor|euros }}"><span class="sr-only">{{ c.hora }}h {{ c.valor|euros }}</span></td>
-          {% endfor %}
-          <td class="whitespace-nowrap pl-3 text-right font-dados text-xs">{{ linha.total|euros }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+  <div class="p-cartao">{% mapa_calor mapa %}</div>
 </section>
 {% endif %}
 
@@ -244,12 +236,12 @@ anulados, com as notas de crédito a abater. Os valores são sem IVA.{% endcomme
     {% if familias %}
     <ul class="divide-y divide-linha">
       {% for f in familias %}
-      <li class="px-6 py-3.5 text-sm">
+      <li class="px-cartao py-3.5 text-sm">
         <div class="flex items-baseline justify-between gap-3">
           <span class="font-medium">{{ f.product__group|default:"Sem família" }}</span>
           <span class="font-dados">{{ f.total|euros }}</span>
         </div>
-        {% if f.peso %}<div class="mt-1 h-1.5 rounded bg-floresta" style="width: {{ f.peso|stringformat:'.1f' }}%"></div>{% endif %}
+        {% if f.peso %}<div class="barra-proporcao mt-1 h-1.5 rounded bg-floresta" style="width: {{ f.peso|stringformat:'.1f' }}%"></div>{% endif %}
       </li>
       {% endfor %}
     </ul>

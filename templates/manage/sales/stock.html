@@ -8,7 +8,7 @@ abater. Os problemas recalculam-se ao abrir a página; não se guardam.{% endcom
 <h1 class="mt-2 titulo-pagina">Stock pelas vendas</h1>
 
 {% if not regras.stock_enabled %}
-<div class="cartao mt-6 max-w-2xl p-6">
+<div class="cartao mt-6 max-w-2xl p-cartao">
   <p class="secao-titulo">Desligado nesta casa</p>
   <p class="mt-2 text-sm text-ardosia">As vendas importadas não mexem no stock. Ligado, cada produto vendido com ficha técnica tira do stock os artigos da receita, num movimento por artigo e por dia.</p>
   {% if request.role == "ADMIN" %}
@@ -38,7 +38,7 @@ abater. Os problemas recalculam-se ao abrir a página; não se guardam.{% endcom
   <section class="cartao self-start">
     <h2 class="cartao-cabecalho cartao-titulo">Por abater</h2>
     {% if resumo.problemas %}
-    <p class="px-6 pt-4 text-sm text-ardosia">Estas vendas não tiraram do stock tudo o que deviam. Corrija a ficha ou o artigo e depois acerte o stock: só entra a diferença.</p>
+    <p class="px-cartao pt-4 text-sm text-ardosia">Estas vendas não tiraram do stock tudo o que deviam. Corrija a ficha ou o artigo e depois acerte o stock: só entra a diferença.</p>
     <div class="overflow-x-auto">
       <table class="tabela">
         <thead><tr><th>Problema</th><th class="th-dados">Quantidade</th><th><span class="sr-only">Ações</span></th></tr></thead>
@@ -57,7 +57,7 @@ abater. Os problemas recalculam-se ao abrir a página; não se guardam.{% endcom
       </table>
     </div>
     {% else %}
-    <p class="px-6 py-10 text-center text-sm text-ardosia">Nada por abater: todas as vendas destes dias tiraram do stock o que as fichas gastam.</p>
+    <p class="px-cartao py-10 text-center text-sm text-ardosia">Nada por abater: todas as vendas destes dias tiraram do stock o que as fichas gastam.</p>
     {% endif %}
   </section>
 
@@ -66,14 +66,14 @@ abater. Os problemas recalculam-se ao abrir a página; não se guardam.{% endcom
     {% if dias %}
     <ul>
       {% for d in dias %}
-      <li class="flex items-center justify-between gap-4 border-b border-linha px-6 py-3 text-sm last:border-0">
+      <li class="flex items-center justify-between gap-4 border-b border-linha px-cartao py-3 text-sm last:border-0">
         <span class="font-dados">{{ d.service_date|date:"d/m/Y" }}</span>
         <span class="text-ardosia">{{ d.artigos }} artigo{{ d.artigos|pluralize }}{% if d.movimentos > d.artigos %} · {{ d.movimentos }} movimentos{% endif %}</span>
       </li>
       {% endfor %}
     </ul>
     {% else %}
-    <p class="px-6 py-10 text-center text-sm text-ardosia">Ainda nenhum dia tirou do stock. Importe as vendas a partir de {{ regras.stock_from|date:"d/m/Y" }}.</p>
+    <p class="px-cartao py-10 text-center text-sm text-ardosia">Ainda nenhum dia tirou do stock. Importe as vendas a partir de {{ regras.stock_from|date:"d/m/Y" }}.</p>
     {% endif %}
   </section>
 </div>

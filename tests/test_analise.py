@@ -2,6 +2,7 @@
 totais dos ecrãs de cada módulo, e a exportação para Excel e CSV."""
 import datetime
 import io
+import re
 from decimal import Decimal
 
 import pytest
@@ -216,8 +217,12 @@ class TestPeriodoEExportacao:
     def test_chart_renders_one_bar_per_day(self, client, grupo, admin_user):
         client.force_login(admin_user)
         corpo = client.get(_url(mes=f"{MES:%Y-%m}")).content.decode()
-        assert corpo.count("<title>") >= (FIM - INICIO).days + 1
-        assert 'class="fill-floresta"' in corpo
+        # Uma coluna por dia («Ter 01/09»); o gráfico por mês tem as suas («set de 2026»).
+        assert len(re.findall(r'class="grafico-coluna"[^>]*data-rotulo="\w{3} \d\d/\d\d"', corpo)) == (FIM - INICIO).days + 1
+        assert 'data-grafico="barras"' in corpo and "Melhor dia" in corpo
+        assert "Vendas por mês" in corpo and 'data-grafico="mapa"' in corpo and "grafico-spark" in corpo
+        # Um comentário {# #} de várias linhas sai como texto na página.
+        assert "{#" not in corpo and "#}" not in corpo
 
 
 def test_separadores_levam_o_periodo(client, grupo, admin_user):

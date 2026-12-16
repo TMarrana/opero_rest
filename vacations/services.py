@@ -183,7 +183,10 @@ def create_request(
             )
     dias = count_days(worker, start_date, end_date, half_day)
     if absence_type.deducts_balance and dias == 0:
-        raise ValidationError("O período escolhido não tem dias úteis: só fins de semana ou feriados.")
+        raise ValidationError(
+            "O período escolhido não tem dias de trabalho: só fins de semana, feriados, folgas "
+            "ou dias sem turno na escala publicada."
+        )
     pedido = VacationRequest(
         worker=worker,
         absence_type=absence_type,

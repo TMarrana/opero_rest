@@ -43,7 +43,7 @@
   <form method="post" id="saldo-{{ l.worker.pk }}" class="hidden">{% csrf_token %}</form>
   {% endfor %}
   {% else %}
-  <div class="px-6 py-12 text-center text-sm text-ardosia">Ainda não há trabalhadores ativos. Crie-os primeiro em Trabalhadores.</div>
+  <div class="px-cartao py-12 text-center text-sm text-ardosia">Ainda não há trabalhadores ativos. Crie-os primeiro em Trabalhadores.</div>
   {% endif %}
 </div>
 {% endblock %}

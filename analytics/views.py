@@ -6,7 +6,6 @@ internos, com a exportação para Excel e CSV.
 Só o Admin e o Gerente (os relatórios cruzam vendas e pessoas, secção 7).
 Comparar casas é só para o Admin do grupo; os outros veem a casa ativa.
 """
-import datetime
 from decimal import Decimal
 from urllib.parse import urlencode
 
@@ -19,6 +18,8 @@ from attendance.month import month_range, next_month, previous_month
 from core import exports, permissions
 from core.exports import EUROS, HORAS, NUMERO, PERCENTAGEM, Tabela
 from core.mixins import ManagerRequiredMixin, StockRequiredMixin
+from core.utils import data_do_texto, mes_do_texto
+from sales import reports as vendas_reports
 from sales.reports import ultimo_dia
 
 from . import people_reports as pr
@@ -28,24 +29,16 @@ from . import stock_reports as sr
 MAX_DIAS = 366
 
 
-def _data(valor):
-    try:
-        return datetime.date.fromisoformat(valor)
-    except (TypeError, ValueError):
-        return None
-
-
 def periodo(request, meses=1, por_omissao=None):
     """(início, fim, mês ou None). Por omissão, o mês do dia `por_omissao`
     (o resumo passa o último dia com vendas, como as Vendas) ou o mês
     corrente, ou os últimos `meses` meses até hoje. Um intervalo de datas
     (`inicio` e `fim`) manda sobre o mês."""
-    inicio, fim = _data(request.GET.get("inicio")), _data(request.GET.get("fim"))
+    inicio, fim = data_do_texto(request.GET.get("inicio")), data_do_texto(request.GET.get("fim"))
     if inicio and fim and inicio <= fim and (fim - inicio).days < MAX_DIAS:
         return inicio, fim, None
-    try:
-        mes = datetime.datetime.strptime(request.GET.get("mes", ""), "%Y-%m").date()
-    except ValueError:
+    mes = mes_do_texto(request.GET.get("mes"))
+    if mes is None:
         mes = (por_omissao or timezone.localdate()).replace(day=1)
         if meses > 1:
             inicio = mes
@@ -84,6 +77,17 @@ LINHAS = [
     ("Consumos internos ao custo", "consumos", EUROS),
     ("Refeições do pessoal", "refeicoes", NUMERO),
 ]
+
+
+# Linhas da tabela com linha de tendência: atributo do indicador → campo de `por_dia`.
+TENDENCIAS = {"vendas": "total", "documentos": "vendas", "ticket": "ticket", "por_hora": "por_hora"}
+
+
+def _tendencia(ind, campo):
+    """A série dia a dia de um indicador, até ao último dia importado dessa
+    casa: os dias por importar não são zeros."""
+    ultimo = ultimo_dia(ind.restaurant)
+    return [(l["dia"], l[campo]) for l in ind.por_dia if ultimo is None or l["dia"] <= ultimo]
 
 
 def tabela_casas(indicadores, inicio, fim):
@@ -151,8 +155,24 @@ class AnalysisView(StockRequiredMixin, TemplateView):
             **_contexto_periodo(inicio, fim, mes, disponiveis, escolhidas),
             indicadores=indicadores,
             linhas=[
-                {"rotulo": rotulo, "formato": formato_, "valores": [getattr(i, attr) for i in indicadores]}
+                {
+                    "rotulo": rotulo,
+                    "formato": formato_,
+                    # Cada casa: o valor e, nas linhas das vendas, a tendência dia a dia.
+                    "celulas": [
+                        {
+                            "valor": getattr(i, attr),
+                            "serie": _tendencia(i, TENDENCIAS[attr]) if attr in TENDENCIAS else None,
+                        }
+                        for i in indicadores
+                    ],
+                }
                 for rotulo, attr, formato_ in LINHAS
+            ],
+            # Por casa: todo o histórico por mês e o mapa dia da semana × hora.
+            graficos_casas=[
+                {"casa": c, "meses": vendas_reports.por_mes(c), "mapa": vendas_reports.mapa_semana(c, inicio, fim)}
+                for c in escolhidas
             ],
             query=request.GET.urlencode(),
             separador="resumo",

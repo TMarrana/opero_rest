@@ -10,15 +10,13 @@ from django.db import transaction
 from django.db.models import F, Sum
 from django.utils import timezone
 
-from core.utils import parse_decimal  # noqa: F401  (as views usam-no daqui)
+from core import formatos
 from inventory.models import Item, StockMovement
 from inventory.services import register_movement
 
 from .models import PurchaseOrder, PurchaseOrderLine, Receipt, ReceiptLine, SupplierItem
 
 CENT = Decimal("0.01")
-# Unidades no texto da encomenda: «3 kg», e não «3 quilograma».
-UNIDADES_CURTAS = {"UN": "un.", "KG": "kg", "L": "l", "CX": "cx.", "EMB": "emb."}
 
 
 def pending_by_item(restaurant):
@@ -176,17 +174,12 @@ def order_text(order):
     refs = {si.item_id: si.supplier_ref for si in SupplierItem.objects.filter(supplier=order.supplier)}
     for l in order.lines.select_related("item"):
         ref = f" (ref. {refs[l.item_id]})" if refs.get(l.item_id) else ""
-        linhas.append(f"- {_qtd(l.quantity)} {UNIDADES_CURTAS.get(l.item.unit, l.item.unit)} · {l.item.name}{ref}")
+        # «7,5 kg», como no stock (core.formatos), e não «7,5 quilograma».
+        linhas.append(f"- {formatos.quantidade(l.quantity, l.item.unit)} · {l.item.name}{ref}")
     if order.notes:
         linhas += ["", order.notes]
     linhas += ["", "Obrigado."]
     return "\n".join(linhas)
-
-
-def _qtd(valor):
-    valor = Decimal(valor)
-    texto = str(valor.quantize(Decimal(1)) if valor == valor.to_integral_value() else valor.normalize())
-    return texto.replace(".", ",")
 
 
 def receive(*, restaurant, supplier, lines, user, document_number, document_date, order=None, notes=""):

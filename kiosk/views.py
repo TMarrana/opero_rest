@@ -21,11 +21,15 @@ from accounts.views import device_info, device_work_area
 from attendance.models import BreakType, CorrectionRequest, TimeEntry
 from attendance.services import close_shift, end_break, open_shift, request_correction, start_break
 from core.models import Restaurant
+from core.throttle import Limite
+from core.utils import id_do_texto
 from workers.models import Worker
 
-from . import throttle
-
 TOKEN_SALT = "opero-quiosque-marcacao"
+# Código de ponto (secção 7): 5 falhas para o mesmo trabalhador bloqueiam o
+# código dele durante 60 segundos. A chave é só o trabalhador, porque o
+# quiosque não tem sessão e um tablet serve uma casa.
+LIMITE_CODIGO = Limite("codigo-falhas", 5, 60)
 TOKEN_MAX_AGE = 60
 # Segundos até o ecrã voltar sozinho aos nomes.
 ESPERA_CODIGO = 30
@@ -146,14 +150,14 @@ class CodeView(KioskMixin, View):
     def post(self, request, pk):
         worker = get_object_or_404(self.workers(), pk=pk)
         erro = None
-        if throttle.esta_bloqueado(worker.pk):
+        if LIMITE_CODIGO.bloqueado(worker.pk):
             erro = "Demasiadas tentativas. Aguarde um minuto e tente de novo."
         elif not worker.check_kiosk_code(request.POST.get("codigo", "")):
-            throttle.registar_falha(worker.pk)
+            LIMITE_CODIGO.falhou(worker.pk)
             erro = "Código errado. Tente de novo."
         if erro:
             return render(request, "kiosk/codigo.html", {"worker": worker, "erro": erro, "espera": ESPERA_CODIGO})
-        throttle.limpar_falhas(worker.pk)
+        LIMITE_CODIGO.limpar(worker.pk)
         contexto = {
             "worker": worker,
             # O valor aleatório distingue dois tokens da mesma pessoa no mesmo
@@ -239,7 +243,7 @@ class MarkView(KioskMixin, View):
                 contexto.update(pedido=prevista, espera=ESPERA_ENTRADA)
             elif acao == "pausa":
                 tipo = BreakType.objects.filter(
-                    restaurant_id=self.device["restaurante"], archived_at__isnull=True, pk=request.POST.get("tipo_pausa") or None
+                    restaurant_id=self.device["restaurante"], archived_at__isnull=True, pk=id_do_texto(request.POST.get("tipo_pausa")) or None
                 ).first()
                 if tipo is None:
                     raise ValidationError("Escolha o tipo de pausa.")

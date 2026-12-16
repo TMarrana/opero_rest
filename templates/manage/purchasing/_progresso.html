@@ -3,7 +3,7 @@
 rascunho → enviada → recebida. «Recebida em parte» fica no último passo, a meio.{% endcomment %}
 {% if encomenda.state != "CANCELADA" %}
 {% with s=encomenda.state %}
-<ol class="cartao mt-6 flex items-center gap-2 px-5 py-4 text-sm" aria-label="Estado da encomenda">
+<ol class="cartao mt-6 flex items-center gap-2 px-cartao py-4 text-sm" aria-label="Estado da encomenda">
   <li class="flex items-center gap-2 font-semibold">
     <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-floresta text-creme">{% icone "visto" "h-4 w-4" %}</span>Criada
   </li>

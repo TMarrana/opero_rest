@@ -4,7 +4,7 @@ Carnaval não é feriado obrigatório e fica de fora; os municipais
 guardam-se por restaurante em `Holiday`.
 
 Calculados aqui em vez de virem da biblioteca `holidays`: são treze datas
-e uma fórmula, e evitam uma dependência (ver Notas de desvio do plano)."""
+e uma fórmula, e evitam uma dependência (ver as Notas de desvio, em docs/historico/registo.md)."""
 import datetime
 from functools import lru_cache
 

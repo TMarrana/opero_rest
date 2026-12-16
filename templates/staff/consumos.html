@@ -16,11 +16,11 @@ próprio, com o valor ao custo. O próprio regista, altera e anula os seus.{% en
 
 {% if consumos %}
 <div class="mt-4 grid grid-cols-2 gap-3">
-  <div class="cartao flex items-center gap-3 p-6">
+  <div class="cartao flex items-center gap-3 p-cartao">
     <span class="mosaico mosaico-ambar">{% icone "talheres" %}</span>
     <dl><dt class="text-xs text-ardosia">Refeições</dt><dd class="font-dados text-xl font-bold">{{ refeicoes }}</dd></dl>
   </div>
-  <div class="cartao flex items-center gap-3 p-6">
+  <div class="cartao flex items-center gap-3 p-cartao">
     <span class="mosaico mosaico-floresta">{% icone "euro" %}</span>
     <dl><dt class="text-xs text-ardosia">Valor ao custo</dt><dd class="font-dados text-xl font-bold">{{ total|euros }}</dd></dl>
   </div>
@@ -32,13 +32,10 @@ próprio, com o valor ao custo. O próprio regista, altera e anula os seus.{% en
     <p class="mt-0.5 text-sm font-semibold">{% for l in c.lines.all %}{{ l.item.name }} {{ l.quantity|quantidade:l.item.unit }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
     <p class="font-dados text-sm text-ardosia">{% if c.value is not None %}{{ c.value|euros }}{% else %}sem custo{% endif %}</p>
     {% if c.note %}<p class="text-sm text-ardosia">{{ c.note }}</p>{% endif %}
-    <form method="post" action="{% url 'staff:consumo_anular' c.pk %}" class="mt-2 flex flex-wrap items-center gap-4" x-data="{ aberto: false }">
+    <form method="post" action="{% url 'staff:consumo_anular' c.pk %}" class="mt-2 flex items-center gap-3">
       {% csrf_token %}
-      <a x-show="!aberto" href="{% url 'staff:consumo_alterar' c.pk %}" class="inline-flex min-h-toque items-center text-sm text-ardosia underline underline-offset-2">Alterar</a>
-      <button type="button" x-show="!aberto" x-on:click="aberto = true" class="inline-flex min-h-toque items-center text-sm text-ardosia underline underline-offset-2">Anular</button>
-      <span x-show="aberto" x-cloak class="text-sm">Anular este consumo? O stock volta.</span>
-      <button x-show="aberto" x-cloak type="submit" class="inline-flex min-h-toque items-center text-sm font-semibold text-perigo underline underline-offset-2">Anular</button>
-      <button x-show="aberto" x-cloak type="button" x-on:click="aberto = false" class="inline-flex min-h-toque items-center text-sm text-ardosia">Cancelar</button>
+      <a href="{% url 'staff:consumo_alterar' c.pk %}" class="icone-acao h-12 w-12" aria-label="Alterar consumo" title="Alterar">{% icone "lapis" "h-5 w-5" %}</a>
+      {% include "components/apagar.html" with label="Apagar consumo" confirmar="Apagar" tamanho="toque" abre="direita" %}
     </form>
   </article>
   {% endfor %}

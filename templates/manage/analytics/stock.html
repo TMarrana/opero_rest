@@ -33,9 +33,9 @@ de referência; os movimentos e os ajustes são os do período.{% endcomment %}
     </table>
   </div>
   {% else %}
-  <p class="px-6 py-10 text-center text-sm text-ardosia">Nenhum artigo com stock e custo de referência.</p>
+  <p class="px-cartao py-10 text-center text-sm text-ardosia">Nenhum artigo com stock e custo de referência.</p>
   {% endif %}
-  <p class="border-t border-linha px-6 py-3 text-xs text-ardosia">
+  <p class="border-t border-linha px-cartao py-3 text-xs text-ardosia">
     Ao custo de referência de cada artigo, que as receções atualizam. O stock negativo não conta.
     {% for c, n in sem_custo %}{{ c.name }}: {{ n }} artigo{{ n|pluralize }} com stock e sem custo, fora da conta. {% endfor %}
   </p>
@@ -71,9 +71,9 @@ de referência; os movimentos e os ajustes são os do período.{% endcomment %}
       </tbody>
     </table>
   </div>
-  <p class="border-t border-linha px-6 py-3 text-xs text-ardosia">Os {{ c.movimentados|length }} artigos com mais movimentos no período. As saídas são as vendas, os consumos internos e as quebras registadas, ao custo de referência atual.</p>
+  <p class="border-t border-linha px-cartao py-3 text-xs text-ardosia">Os {{ c.movimentados|length }} artigos com mais movimentos no período. As saídas são as vendas, os consumos internos e as quebras registadas, ao custo de referência atual.</p>
   {% else %}
-  <p class="px-6 py-10 text-center text-sm text-ardosia">Nenhum movimento neste período.</p>
+  <p class="px-cartao py-10 text-center text-sm text-ardosia">Nenhum movimento neste período.</p>
   {% endif %}
 </section>
 
@@ -101,9 +101,9 @@ de referência; os movimentos e os ajustes são os do período.{% endcomment %}
       </tbody>
     </table>
   </div>
-  {% if linhas|length > 50 %}<p class="border-t border-linha px-6 py-3 text-xs text-ardosia">Os 50 mais recentes. A exportação tem os {{ linhas|length }}.</p>{% endif %}
+  {% if linhas|length > 50 %}<p class="border-t border-linha px-cartao py-3 text-xs text-ardosia">Os 50 mais recentes. A exportação tem os {{ linhas|length }}.</p>{% endif %}
   {% else %}
-  <p class="px-6 py-10 text-center text-sm text-ardosia">Nenhum ajuste neste período.</p>
+  <p class="px-cartao py-10 text-center text-sm text-ardosia">Nenhum ajuste neste período.</p>
   {% endif %}
 </section>
 {% endwith %}

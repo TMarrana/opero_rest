@@ -50,8 +50,13 @@ def fecho(restaurant):
 
 @pytest.fixture
 def proxima():
-    """Segunda-feira da próxima semana."""
-    return services.week_start(timezone.localdate()) + 7 * DIA
+    """Segunda-feira da próxima semana sem feriados nacionais. Com um feriado
+    na semana, as férias e as folgas marcadas nesses dias deixavam de contar
+    e os testes falhavam conforme o dia em que corriam."""
+    semana = services.week_start(timezone.localdate()) + 7 * DIA
+    while any(d in _feriados(semana) for d in services.week_days(semana)):
+        semana += 7 * DIA
+    return semana
 
 
 def _ferias(restaurant):
@@ -199,28 +204,22 @@ class TestAusencias:
 
     def test_rest_day_not_deducted(self, restaurant, worker, proxima):
         """Uma folga não desconta dias de férias (R-037)."""
-        assert count_days(worker, proxima, proxima + 4 * DIA) == 5 - _feriados_uteis(proxima)
+        assert count_days(worker, proxima, proxima + 4 * DIA) == 5
         services.set_rest_day(restaurant=restaurant, worker=worker, day=proxima + DIA)
-        assert count_days(worker, proxima, proxima + 4 * DIA) == 4 - _feriados_uteis(proxima)
+        assert count_days(worker, proxima, proxima + 4 * DIA) == 4
 
     def test_semana_planeada_so_conta_dias_com_turno(self, restaurant, worker, almoco, proxima, manager):
         # Turnos de sábado e domingo: são esses os dias de trabalho.
         for d in (proxima + 5 * DIA, proxima + 6 * DIA):
             services.create_shift(restaurant=restaurant, worker=worker, day=d, template=almoco)
         services.publish_week(restaurant=restaurant, week=proxima, user=manager)
-        assert count_days(worker, proxima, proxima + 6 * DIA) == 2 - sum(
-            1 for d in (proxima + 5 * DIA, proxima + 6 * DIA) if d in _feriados(proxima)
-        )
+        assert count_days(worker, proxima, proxima + 6 * DIA) == 2
 
 
 def _feriados(semana):
     from vacations.holidays import national_holidays
 
     return {d for ano in {semana.year, (semana + 6 * DIA).year} for d in national_holidays(ano)}
-
-
-def _feriados_uteis(semana):
-    return sum(1 for i in range(5) if semana + i * DIA in _feriados(semana))
 
 
 class TestPlaneadoRealizado:
@@ -300,21 +299,23 @@ def test_aceitacao_fase_6(client, restaurant, worker, outro, almoco, jantar, sta
         client.post(reverse("shifts:celula", args=[worker.pk, d.isoformat()]), {"acao": "turno", "template": jantar.pk})
     client.post(reverse("shifts:celula", args=[outro.pk, seguinte.isoformat()]), {"acao": "folga"})
 
+    # Férias na quinta; se a quinta for feriado (o Corpo de Deus é sempre a
+    # uma quinta), na sexta ou na segunda, que também têm turno copiado.
+    ausente = next(d for d in (seguinte + 3 * DIA, seguinte + 4 * DIA, seguinte) if count_days(worker, d, d) == 1)
     create_request(
-        worker=worker, absence_type=_ferias(restaurant), start_date=seguinte + 3 * DIA,
-        end_date=seguinte + 3 * DIA, created_by=manager,
+        worker=worker, absence_type=_ferias(restaurant), start_date=ausente, end_date=ausente, created_by=manager,
     )
-    # A ausência aprovada passa o turno de quinta a reserva; um turno novo
+    # A ausência aprovada passa o turno desse dia a reserva; um turno novo
     # nesse dia é um conflito.
     client.post(
-        reverse("shifts:celula", args=[worker.pk, (seguinte + 3 * DIA).isoformat()]), {"acao": "turno", "template": jantar.pk}
+        reverse("shifts:celula", args=[worker.pk, ausente.isoformat()]), {"acao": "turno", "template": jantar.pk}
     )
     html = client.get(reverse("shifts:publicar") + f"?semana={seguinte.isoformat()}").content.decode()
     assert "Férias aprovada" in html
     client.post(reverse("shifts:publicar"), {"semana": seguinte.isoformat()})
     assert not WeekPublication.objects.filter(week=seguinte).exists()
 
-    conflito = Shift.objects.get(worker=worker, work_date=seguinte + 3 * DIA, state=Shift.State.RASCUNHO)
+    conflito = Shift.objects.get(worker=worker, work_date=ausente, state=Shift.State.RASCUNHO)
     client.post(
         reverse("shifts:celula", args=[worker.pk, conflito.work_date.isoformat()]), {"acao": "apagar", "turno": conflito.pk}
     )

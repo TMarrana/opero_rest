@@ -130,7 +130,7 @@ class TestCompras:
         client.force_login(stock_user)
         corpo = client.get(reverse("analytics:compras")).content.decode()
         assert "Evolução do preço · Tomate" in corpo  # o que mais se gastou
-        assert 'class="stroke-floresta"' in corpo and corpo.count("<circle") >= 4
+        assert 'class="grafico-traco stroke-floresta"' in corpo and corpo.count('class="grafico-ponto"') >= 2
         corpo = client.get(reverse("analytics:compras"), {"artigo": "Arroz|KG"}).content.decode()
         assert "Evolução do preço · Arroz" in corpo
 

@@ -6,7 +6,6 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F, ProtectedError, Q
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils.dateparse import parse_date
 from django.views import View
 from django.views.generic import TemplateView
 
@@ -14,7 +13,7 @@ from core import exports
 from core.formatos import quantidade
 from core.mixins import StockRequiredMixin
 from core.models import Restaurant
-from core.utils import restaurant_scope
+from core.utils import data_do_texto, id_do_texto, restaurant_scope
 
 from .forms import CategoryForm, ItemForm, MovementForm, TransferForm
 from .models import Category, Item, StockMovement
@@ -49,7 +48,7 @@ class ItemListView(StockRequiredMixin, TemplateView):
         ctx = super().get_context_data(**kwargs)
         qs = restaurant_scope(self.request, Item.objects.select_related("category"))
         q = self.request.GET.get("q", "").strip()
-        categoria = self.request.GET.get("categoria", "")
+        categoria = id_do_texto(self.request.GET.get("categoria"))
         if q:
             qs = qs.filter(Q(name__icontains=q) | Q(notes__icontains=q))
         if categoria:
@@ -61,7 +60,7 @@ class ItemListView(StockRequiredMixin, TemplateView):
         ctx["items"] = qs
         ctx["categorias"] = restaurant_scope(self.request, Category.objects.all())
         ctx["contador_baixo"] = _contador_baixo(self.request)
-        # Só as vendas deixam o stock negativo (Fase 14): por contar.
+        # Só as vendas e os consumos internos deixam o stock negativo (Fases 12 e 14): por contar.
         ctx["contador_negativo"] = restaurant_scope(self.request, Item.objects.filter(current_stock__lt=0)).count()
         ctx["pode_transferir"] = _outras_casas(self.request).exists()
         ctx["filtros"] = {
@@ -119,9 +118,6 @@ class ItemFormView(StockRequiredMixin, View):
     def post(self, request, pk=None):
         item = self._get_item(request, pk)
         restaurant = request.restaurant
-        if restaurant is None:
-            messages.error(request, "Ainda não há restaurante configurado. Crie-o no admin primeiro.")
-            return redirect("inventory:lista")
         form = ItemForm(request.POST, instance=item, restaurant=restaurant)
         if not form.is_valid():
             return render(request, "manage/inventory/form.html", {"form": form, "item": item})
@@ -208,6 +204,8 @@ class TransferView(StockRequiredMixin, View):
         form = contexto["form"]
         if form.is_valid():
             try:
+                # Na mesma transação: um artigo novo criado no destino não fica
+                # lá se a transferência falhar.
                 with transaction.atomic():
                     transfer_stock(
                         source_item=contexto["item"],
@@ -238,9 +236,9 @@ class HistoryView(StockRequiredMixin, TemplateView):
             StockMovement.objects.select_related("item", "created_by"),
             field="item__restaurant",
         )
-        artigo = self.request.GET.get("artigo", "")
-        de = parse_date(self.request.GET.get("de", "") or "")
-        ate = parse_date(self.request.GET.get("ate", "") or "")
+        artigo = id_do_texto(self.request.GET.get("artigo"))
+        de = data_do_texto(self.request.GET.get("de"))
+        ate = data_do_texto(self.request.GET.get("ate"))
         if artigo:
             qs = qs.filter(item_id=artigo)
         if de:
@@ -291,9 +289,6 @@ class CategoryListView(StockRequiredMixin, View):
 
     def post(self, request):
         restaurant = request.restaurant
-        if restaurant is None:
-            messages.error(request, "Ainda não há restaurante configurado. Crie-o no admin primeiro.")
-            return redirect("inventory:categorias")
         form = CategoryForm(request.POST)
         if form.is_valid():
             duplicada = (

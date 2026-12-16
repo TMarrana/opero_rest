@@ -12,6 +12,7 @@ from attendance.forms import CorrectionRequestForm
 from attendance.models import CorrectionRequest
 from attendance.services import request_correction
 from core.mixins import StaffViewMixin
+from core.utils import data_do_texto, mes_do_texto
 from vacations.forms import VacationRequestForm
 from vacations.models import BlockedPeriod
 from vacations.services import balance, can_cancel, cancel_request, create_request
@@ -291,10 +292,7 @@ class StaffConsumptionView(StaffViewMixin, TemplateView):
         if worker is None:
             return render(request, "staff/sem_ficha.html")
         hoje = timezone.localdate()
-        try:
-            mes = datetime.datetime.strptime(request.GET.get("mes", ""), "%Y-%m").date()
-        except ValueError:
-            mes = hoje.replace(day=1)
+        mes = mes_do_texto(request.GET.get("mes")) or hoje.replace(day=1)
         inicio, fim = month_range(mes)
         consumos = list(
             InternalConsumption.objects.filter(worker=worker, consumed_on__range=(inicio, fim), cancelled_at__isnull=True)
@@ -383,9 +381,8 @@ class StaffConsumptionFormView(StaffViewMixin, View):
         return self._render(request, worker, casa, dados, consumo)
 
     def post(self, request, pk=None):
-        from core.utils import parse_decimal
         from inventory import consumption as servico
-        from inventory.consumption_views import avisar_resultado, dia_de
+        from inventory.consumption_views import avisar_resultado
         from inventory.models import Item
 
         worker = _worker_for(request.user)
@@ -402,8 +399,8 @@ class StaffConsumptionFormView(StaffViewMixin, View):
             campos = dict(
                 worker=worker,
                 reason=motivo,
-                day=dia_de(dados.get("dia", "")),
-                lines=servico.parse_lines(dados, artigos, parse_decimal),
+                day=data_do_texto(dados.get("dia")),
+                lines=servico.parse_lines(dados, artigos),
                 user=request.user,
                 note=dados.get("nota", "").strip()[:200],
             )
@@ -419,7 +416,7 @@ class StaffConsumptionFormView(StaffViewMixin, View):
 
 
 class StaffConsumptionCancelView(StaffViewMixin, View):
-    """Anular um consumo próprio registado por engano: o stock volta."""
+    """Apagar um consumo próprio registado por engano: o stock volta."""
 
     def post(self, request, pk):
         from inventory import consumption as servico
@@ -429,10 +426,8 @@ class StaffConsumptionCancelView(StaffViewMixin, View):
             return render(request, "staff/sem_ficha.html")
         consumo = get_object_or_404(worker.consumptions.all(), pk=pk)
         try:
-            servico.cancel_consumption(
-                consumption=consumo, user=request.user, reason=request.POST.get("motivo", "") or "Anulado pelo próprio"
-            )
-            messages.success(request, "Consumo anulado")
+            servico.cancel_consumption(consumption=consumo, user=request.user)
+            messages.success(request, "Consumo apagado")
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
         return redirect(f"{reverse('staff:consumos')}?mes={consumo.consumed_on:%Y-%m}")

@@ -113,17 +113,15 @@ class VacationRequest(TimeStampedModel):
             )
         super().save(*args, **kwargs)
 
-    def overlapping_approved(self):
-        """Pedidos aprovados do mesmo trabalhador que se sobrepõem a este."""
-        return (
-            VacationRequest.objects.filter(worker=self.worker, status=self.Status.APROVADO)
-            .exclude(pk=self.pk)
-            .filter(start_date__lte=self.end_date, end_date__gte=self.start_date)
-        )
-
     @property
     def has_overlap(self):
-        return self.overlapping_approved().exists()
+        """Sobrepõe-se a uma ausência aprovada do mesmo trabalhador (aviso da
+        invariante 6), com a regra da aprovação: manhã e tarde não se cruzam."""
+        from .services import overlapping_approved
+
+        return overlapping_approved(
+            self.worker, self.start_date, self.end_date, exclude=self, periodo=self.half_day_period
+        ).exists()
 
 
 class Allowance(TimeStampedModel):

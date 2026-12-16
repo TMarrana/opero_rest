@@ -1,7 +1,7 @@
 # O que falta do lado do TM
 
 > Tirado do `plan.md` a 2026-10-26, depois da Fase 13. Só tem o que precisa de ti: decisões, conversas, testes à mão e infraestrutura. O código que falta escrever está nas fases do plano.
-> Marca `- [x]` à medida que fechares, e passa a decisão para o `plan.md` (secção 12 e Notas de desvio).
+> Marca `- [x]` à medida que fechares, e passa a decisão para o `plan.md` (secção 12) e para as Notas de desvio (`docs/historico/registo.md`).
 
 ## 1. Decidir com a AT
 
@@ -74,7 +74,8 @@ Ecrãs que só foram verificados pelos testes ou pelo texto da página, sem ning
 
 ## 6. Infraestrutura e produção
 
-- [ ] **Escolher o hosting e montar o ambiente de demonstração:** domínio (a marca é Opero) com DNS wildcard e certificado `*.opero.pt`, `OPERO_BASE_DOMAIN` e `DJANGO_ALLOWED_HOSTS=.opero.pt`, HTTPS, utilizadores de teste. Bloqueia a Fase 4.
+- [x] **Hosting escolhido a 2026-12-16:** VPS na UE com Caddy, gunicorn e PostgreSQL (ver `plan.md`, secção 12). Falta registar o domínio (`opero.pt` está ocupado; escolhido `opero.com.pt`) e passar o DNS para o Cloudflare.
+- [ ] **Montar o ambiente de demonstração:** domínio (a marca é Opero) com DNS wildcard e certificado `*.opero.pt`, `OPERO_BASE_DOMAIN` e `DJANGO_ALLOWED_HOSTS=.opero.pt`, HTTPS, utilizadores de teste. Bloqueia a Fase 4.
 - [ ] **Política de backups:** frequência, retenção, e um restauro testado pelo menos uma vez.
 - [ ] **Envio de emails** (recuperação de password, avisos, encomendas aos fornecedores). Até lá, a password esquecida resolve-se com uma provisória gerada pelo gerente.
 - [ ] Cache partilhada em produção (a cache em base de dados do Django chega) para o bloqueio do código de ponto e os tokens do quiosque, com vários processos.

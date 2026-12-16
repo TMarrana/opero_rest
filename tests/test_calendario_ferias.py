@@ -174,8 +174,13 @@ class TestPainelDaCelula:
 
     def test_cancelar_volta_o_turno_a_rascunho(self, client, restaurant, manager, marta, ferias):
         from shifts.models import Shift
+        from vacations.services import count_days
 
+        # Um dia útil: num feriado (o Natal, a Sexta-feira Santa) as férias
+        # não têm dias e o pedido seria recusado.
         inicio = timezone.localdate() + 10 * DIA
+        while count_days(marta, inicio, inicio) == 0:
+            inicio += DIA
         turno = Shift.objects.create(
             restaurant=restaurant,
             worker=marta,
@@ -192,7 +197,13 @@ class TestPainelDaCelula:
         assert turno.state == Shift.State.RASCUNHO
 
     def test_ausencia_que_ja_acabou_nao_se_cancela(self, client, manager, marta, ferias):
+        from vacations.services import count_days
+
+        # Acaba no último dia útil antes de hoje: três dias seguidos podiam
+        # ser um feriado à sexta e o fim de semana, e o pedido seria recusado.
         fim = timezone.localdate() - DIA
+        while count_days(marta, fim, fim) == 0:
+            fim -= DIA
         pedido = create_request(worker=marta, absence_type=ferias, start_date=fim - 2 * DIA, end_date=fim, created_by=manager)
         client.force_login(manager)
         assert "Cancelar esta ausência" not in client.get(_celula(marta, fim)).content.decode()

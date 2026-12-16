@@ -33,13 +33,15 @@ referência atual dos artigos.{% endcomment %}
         {% for l in linhas %}
         <tr>
           <td class="font-medium">{{ l.rotulo }}</td>
-          {% for v in l.valores %}<td class="td-dados">{{ v|medida:l.formato }}</td>{% endfor %}
+          {% for c in l.celulas %}
+          <td class="td-dados">{{ c.valor|medida:l.formato }}{% if c.serie %}<div class="ml-auto mt-1 w-32">{% sparkline c.serie l.formato l.rotulo %}</div>{% endif %}</td>
+          {% endfor %}
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
-  <p class="border-t border-linha px-6 py-3 text-xs text-ardosia">
+  <p class="border-t border-linha px-cartao py-3 text-xs text-ardosia">
     As horas são as do ponto, sem pausas não pagas; num dia sem ponto, as dos turnos publicados{% for i in indicadores %}{% if i.dias_previstos %} ({{ i.restaurant.name }}: {{ i.dias_previstos }} dia{{ i.dias_previstos|pluralize }} previsto{{ i.dias_previstos|pluralize }}){% endif %}{% endfor %}.
     O food cost teórico conta só os produtos com ficha e custo completo, ao custo de referência atual.
     {% for i in indicadores %}{% if i.consumos_sem_custo %}{{ i.restaurant.name }}: {{ i.consumos_sem_custo }} linha{{ i.consumos_sem_custo|pluralize }} de consumo sem custo. {% endif %}{% endfor %}
@@ -48,12 +50,33 @@ referência atual dos artigos.{% endcomment %}
 
 <div class="mt-6 grid gap-6 {% if indicadores|length > 1 %}lg:grid-cols-2{% endif %}">
   {% for i in indicadores %}
-  <section class="cartao p-6">
+  <section class="cartao p-cartao">
     <h2 class="cartao-titulo">Vendas por dia{% if indicadores|length > 1 %} · {{ i.restaurant.name }}{% endif %}</h2>
     <div class="mt-4">{% barras_por_dia i.por_dia rotulo="Vendas por dia" %}</div>
   </section>
   {% endfor %}
 </div>
+
+{# Por mês (todo o histórico, com 3 meses · 12 meses · Tudo) e o mapa da semana, por casa. #}
+<div class="mt-6 grid gap-6 {% if graficos_casas|length > 1 %}lg:grid-cols-2{% endif %}">
+  {% for g in graficos_casas %}{% if g.meses %}
+  <section class="cartao p-cartao">
+    <h2 class="cartao-titulo">Vendas por mês{% if graficos_casas|length > 1 %} · {{ g.casa.name }}{% endif %}</h2>
+    <p class="mt-0.5 text-xs text-ardosia">Todo o histórico importado, não só o período escolhido.</p>
+    <div class="mt-3">{% barras_por_mes g.meses %}</div>
+  </section>
+  {% endif %}{% endfor %}
+</div>
+
+{% for g in graficos_casas %}{% if g.mapa %}
+<section class="cartao mt-6">
+  <div class="cartao-cabecalho">
+    <h2 class="cartao-titulo">Por dia da semana e hora{% if graficos_casas|length > 1 %} · {{ g.casa.name }}{% endif %}</h2>
+    <span class="text-xs text-ardosia">Soma do período. Mais escuro, mais vendas.</span>
+  </div>
+  <div class="p-cartao">{% mapa_calor g.mapa %}</div>
+</section>
+{% endif %}{% endfor %}
 
 {% for i in indicadores %}
 <section class="cartao mt-6">
@@ -79,9 +102,9 @@ referência atual dos artigos.{% endcomment %}
       </tbody>
     </table>
   </div>
-  {% if i.produtos|length > 30 %}<p class="border-t border-linha px-6 py-3 text-xs text-ardosia">Os 30 produtos que mais venderam. A exportação para Excel tem os {{ i.produtos|length }}.</p>{% endif %}
+  {% if i.produtos|length > 30 %}<p class="border-t border-linha px-cartao py-3 text-xs text-ardosia">Os 30 produtos que mais venderam. A exportação para Excel tem os {{ i.produtos|length }}.</p>{% endif %}
   {% else %}
-  <p class="px-6 py-10 text-center text-sm text-ardosia">Sem vendas importadas neste período.</p>
+  <p class="px-cartao py-10 text-center text-sm text-ardosia">Sem vendas importadas neste período.</p>
   {% endif %}
 </section>
 {% endfor %}

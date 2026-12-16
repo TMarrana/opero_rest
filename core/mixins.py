@@ -39,10 +39,9 @@ class ManagerRequiredMixin(RoleRequiredMixin):
 
 class StockRequiredMixin(RoleRequiredMixin):
     """
-    Admin, Gerente ou Responsável de stock.
-    ⚠ Pressuposto a validar com AT (secção 7): o gerente pode criar
-    artigos e registar movimentos. Restringir depois é retirar
-    User.Role.MANAGER de `core.permissions.STOCK`.
+    Admin, Gerente ou Responsável de stock. O gerente cria artigos e
+    regista movimentos, incluindo as compras (decidido a 2026-10-27).
+    Restringir é retirar User.Role.MANAGER de `core.permissions.STOCK`.
     """
 
     allowed_roles = permissions.STOCK

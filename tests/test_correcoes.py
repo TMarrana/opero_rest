@@ -209,3 +209,18 @@ class TestPedidosDeCorrecao:
     def test_colaborador_nao_abre_lista_de_pedidos(self, client, manager, worker):
         _entrar_na_app(client, manager, worker)
         assert client.get(reverse("attendance:pedidos")).status_code == 403
+
+
+def test_decisao_com_acao_desconhecida_nao_recusa_o_pedido(client, manager, worker):
+    """Só «aprovar» e «recusar» decidem: outro endereço dá 404 e o pedido fica pendente."""
+    entry = _turno(worker, timezone.now() - 30 * H)
+    pedido = request_correction(
+        worker=worker, entry=entry, note="entrei mais cedo", check_in=entry.check_in - H, check_out=entry.check_out
+    )
+    client.force_login(manager)
+    assert client.post(reverse("attendance:decidir_pedido", args=[pedido.pk, "apagar"])).status_code == 404
+    pedido.refresh_from_db()
+    assert pedido.status == CorrectionRequest.Status.PENDENTE
+    client.post(reverse("attendance:decidir_pedido", args=[pedido.pk, "recusar"]))
+    pedido.refresh_from_db()
+    assert pedido.status == CorrectionRequest.Status.RECUSADO

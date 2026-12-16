@@ -16,7 +16,7 @@ dashboard de cada uma. Para agir, abre-se a casa, que passa a ser a ativa.{% end
       <h2 id="casa-{{ l.casa.pk }}" class="cartao-titulo">{{ l.casa.name }}</h2>
       {% if l.casa == request.restaurant %}<span class="text-xs text-ardosia">Casa ativa</span>{% endif %}
     </div>
-    <dl class="grid flex-1 grid-cols-[1fr_auto] gap-x-4 gap-y-2.5 px-6 py-4 text-sm">
+    <dl class="grid flex-1 grid-cols-[1fr_auto] gap-x-4 gap-y-2.5 px-cartao py-4 text-sm">
       <dt class="text-ardosia">Stock baixo</dt>
       <dd class="text-right font-dados {% if l.stock_baixo %}font-semibold text-alerta{% endif %}">{{ l.stock_baixo }}</dd>
       <dt class="text-ardosia">Em turno</dt>
@@ -32,7 +32,7 @@ dashboard de cada uma. Para agir, abre-se a casa, que passa a ser a ativa.{% end
       <dt class="text-ardosia">{{ l.vendas.legenda }}</dt>
       <dd class="whitespace-nowrap text-right font-dados font-semibold">{% if l.vendas.valor is None %}<span class="font-normal text-ardosia">—</span>{% else %}{{ l.vendas.valor|euros }}{% endif %}</dd>
     </dl>
-    <div class="flex justify-end border-t border-linha px-6 py-4">
+    <div class="flex justify-end border-t border-linha px-cartao py-4">
       {% if l.casa != request.restaurant %}
       <form method="post" action="{% url 'dashboard:mudar_casa' %}">
         {% csrf_token %}

@@ -17,7 +17,7 @@ from core.models import Restaurant, WorkArea
 from shifts import services as turnos
 from shifts.models import Shift
 from vacations.models import AbsenceType
-from vacations.services import create_request, decide_request
+from vacations.services import count_days, create_request, decide_request
 from workers.models import Worker
 
 pytestmark = pytest.mark.django_db
@@ -72,6 +72,8 @@ def cenario(restaurant, manager):
     # Férias do Rui, aprovadas: três dias úteis inteiros no mês.
     ferias = AbsenceType.objects.get(restaurant=restaurant, name="Férias")
     seg = INICIO + datetime.timedelta(days=(7 - INICIO.weekday()) % 7 + 7)
+    while count_days(rui, seg, seg + datetime.timedelta(days=2)) != 3:  # p. ex. 10 de junho ou 8 de dezembro
+        seg += datetime.timedelta(days=7)
     pedido = create_request(worker=rui, absence_type=ferias, start_date=seg, end_date=seg + datetime.timedelta(days=2))
     decide_request(request_obj=pedido, user=manager, approve=True)
     return {"marta": marta, "rui": rui, "ana": ana, "dias": d, "casa_b": casa_b}
@@ -105,13 +107,16 @@ class TestContas:
         assert pr.ausencias_por_tipo(restaurant, INICIO, FIM) == [{"tipo": "Férias", "pedidos": 1, "dias": Decimal(3), "pessoas": 1}]
         # Uma ausência que começa no mês anterior conta só os dias deste.
         ferias = AbsenceType.objects.get(restaurant=restaurant, name="Férias")
-        from vacations.services import count_days
-
-        pedido = create_request(worker=cenario["marta"], absence_type=ferias, start_date=INICIO - datetime.timedelta(days=6),
+        # Alguém sem turnos publicados, para contarem os dias úteis. Com a
+        # Marta, os turnos do início do mês deixavam às vezes a semana que
+        # atravessa o mês planeada e sem um dia de trabalho (R-067), e as
+        # férias eram recusadas.
+        sofia = Worker.objects.create(restaurant=restaurant, full_name="Sofia Reis")
+        pedido = create_request(worker=sofia, absence_type=ferias, start_date=INICIO - datetime.timedelta(days=6),
                                 end_date=INICIO + datetime.timedelta(days=1))
         decide_request(request_obj=pedido, user=manager, approve=True)
         dias = pr._dias_no_periodo(pedido, INICIO, FIM)
-        assert dias == count_days(cenario["marta"], INICIO, INICIO + datetime.timedelta(days=1))
+        assert dias == count_days(sofia, INICIO, INICIO + datetime.timedelta(days=1))
         assert dias < pedido.days_taken
 
     def test_presencas_por_mes(self, restaurant, cenario):

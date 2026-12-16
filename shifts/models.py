@@ -35,10 +35,6 @@ class ShiftTemplate(TimeStampedModel):
     def __str__(self):
         return f"{self.name} {self.start:%H:%M}–{self.end:%H:%M}"
 
-    def bounds(self, day):
-        """(início, fim) com fuso horário para o turno num dia."""
-        return shift_bounds(day, self.start, self.end)
-
 
 def shift_bounds(day, start, end):
     inicio = timezone.make_aware(datetime.datetime.combine(day, start))

@@ -68,12 +68,22 @@ def test_perfis_de_backoffice_veem_o_dashboard(client, admin_user, stock_user):
         assert client.get(reverse("dashboard:home")).status_code == 200
 
 
-def test_role_sincroniza_grupo(manager):
-    assert manager.groups.filter(name="Gerente").exists()
+def test_contas_sem_grupos_do_django(manager):
+    """A autorização vem de core.permissions e do perfil em cada casa; os
+    grupos do Django não têm permissões e já não se preenchem."""
     manager.role = manager.Role.STOCK
     manager.save()
-    assert manager.groups.filter(name="Responsável de stock").exists()
-    assert not manager.groups.filter(name="Gerente").exists()
+    assert not manager.groups.exists()
+
+
+def test_conta_inativa_recebe_o_mesmo_erro_que_uma_password_errada(client, manager):
+    """Não revela que a conta existe."""
+    manager.is_active = False
+    manager.save()
+    resp = client.post(reverse("accounts:login"), {"username": manager.email, "password": "segredo-de-teste-123"})
+    corpo = resp.content.decode()
+    assert resp.status_code == 200
+    assert "Email ou palavra-passe errados" in corpo and "desativada" not in corpo
 
 
 def test_pagina_de_componentes_renderiza(client, manager):
@@ -181,3 +191,16 @@ class TestLimiteLogin:
         r = client.post(self.URL, {"username": "gerente@tasca.pt", "password": "segredo-de-teste-123"})
         form = r.context["form"]
         assert form.non_field_errors() and not form.errors.get("username")
+
+
+@pytest.mark.parametrize("pagina", ["workers:novo", "inventory:novo", "inventory:categorias", "dashboard:home"])
+def test_conta_sem_acesso_a_nenhuma_casa_nao_grava_nada(client, pagina):
+    """Um Admin sem casa (ainda sem acessos) não chega às views: o perfil na
+    casa ativa é None e os mixins recusam, antes de qualquer gravação."""
+    from django.contrib.auth import get_user_model
+
+    sem_casa = get_user_model().objects.create_user(
+        email="sem-casa@tasca.pt", password="segredo-de-teste-123", role="ADMIN"
+    )
+    client.force_login(sem_casa)
+    assert client.post(reverse(pagina), {"name": "X", "full_name": "X"}).status_code == 403

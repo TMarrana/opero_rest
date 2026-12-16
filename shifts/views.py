@@ -3,16 +3,17 @@ import datetime
 from django import forms
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db.models import Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.dateparse import parse_date
 from django.views import View
 
 from core import exports
 from core.mixins import ManagerRequiredMixin
 from core.models import WorkArea
-from core.utils import workers_scope
+from core.utils import data_do_texto, id_do_texto, workers_scope
 from vacations.models import VacationRequest
 from workers.models import Worker
 
@@ -23,8 +24,15 @@ _HORA = {"class": "campo-input font-dados", "type": "time"}
 
 
 def _semana(request):
-    dia = parse_date(request.GET.get("semana") or request.POST.get("semana") or "") or timezone.localdate()
+    dia = data_do_texto(request.GET.get("semana") or request.POST.get("semana")) or timezone.localdate()
     return services.week_start(dia)
+
+
+def _dia_da_celula(texto):
+    dia = data_do_texto(texto)
+    if dia is None:
+        raise Http404
+    return dia
 
 
 def _url_semana(semana, area=""):
@@ -56,6 +64,33 @@ class ShiftForm(forms.Form):
         self.fields["work_area"].queryset = WorkArea.objects.filter(restaurant=restaurant, archived_at__isnull=True)
 
 
+class EditShiftForm(forms.Form):
+    """Mudar as horas e a área de um turno que já existe. A área atual
+    entra nas opções mesmo que entretanto tenha sido arquivada: guardar
+    sem lhe mexer não a tira."""
+
+    start = forms.TimeField(label="Início", widget=forms.TimeInput(attrs=_HORA, format="%H:%M"))
+    end = forms.TimeField(label="Fim", widget=forms.TimeInput(attrs=_HORA, format="%H:%M"))
+    work_area = forms.ModelChoiceField(
+        label="Área", queryset=WorkArea.objects.none(), required=False,
+        widget=forms.Select(attrs={"class": "campo-input"}), empty_label="Sem área",
+    )
+
+    def __init__(self, *args, shift, **kwargs):
+        if not args and "initial" not in kwargs:
+            kwargs["initial"] = {
+                "start": timezone.localtime(shift.start_at).time(),
+                "end": timezone.localtime(shift.end_at).time(),
+                "work_area": shift.work_area_id,
+            }
+        kwargs.setdefault("auto_id", f"id_editar_{shift.pk}_%s")
+        super().__init__(*args, **kwargs)
+        ativas = Q(archived_at__isnull=True)
+        if shift.work_area_id:
+            ativas |= Q(pk=shift.work_area_id)
+        self.fields["work_area"].queryset = WorkArea.objects.filter(ativas, restaurant=shift.restaurant_id)
+
+
 class BulkForm(forms.Form):
     template = forms.ModelChoiceField(
         label="Turno guardado", queryset=ShiftTemplate.objects.none(), widget=forms.Select(attrs={"class": "campo-input"})
@@ -83,7 +118,7 @@ class PlannerView(ManagerRequiredMixin, View):
         restaurant = request.restaurant
         semana = _semana(request)
         dias = services.week_days(semana)
-        area = request.GET.get("area", "")
+        area = id_do_texto(request.GET.get("area"))
         formato = exports.formato_pedido(request)
         if formato:
             return exports.responder(
@@ -190,16 +225,20 @@ def _tabela_turnos(restaurant, dias, area=""):
 
 class CellView(ManagerRequiredMixin, View):
     """Painel de uma célula (trabalhador × dia): acrescentar turno, marcar
-    ou tirar a folga, apagar ou despublicar um turno."""
+    ou tirar a folga, editar, apagar ou despublicar um turno."""
 
     def _contexto(self, request, worker, dia, form=None):
         restaurant = request.restaurant
+        turnos = list(
+            Shift.objects.filter(worker=worker, work_date=dia, restaurant=restaurant).select_related("template")
+        )
+        for s in turnos:
+            editavel = not s.pending_removal and s.state != Shift.State.RESERVA
+            s.form_editar = EditShiftForm(shift=s) if editavel else None
         return {
             "worker": worker,
             "dia": dia,
-            "turnos": Shift.objects.filter(worker=worker, work_date=dia, restaurant=restaurant).select_related(
-                "template"
-            ),
+            "turnos": turnos,
             "fora": Shift.objects.filter(worker=worker, work_date=dia, state=Shift.State.PUBLICADO)
             .exclude(restaurant=restaurant)
             .select_related("restaurant"),
@@ -212,13 +251,13 @@ class CellView(ManagerRequiredMixin, View):
         return get_object_or_404(workers_scope(request, Worker.objects.all()), pk=pk)
 
     def get(self, request, worker, dia):
-        dia = parse_date(dia)
+        dia = _dia_da_celula(dia)
         return render(request, "partials/shifts/celula.html", self._contexto(request, self._worker(request, worker), dia))
 
     def post(self, request, worker, dia):
         restaurant = request.restaurant
         worker = self._worker(request, worker)
-        dia = parse_date(dia)
+        dia = _dia_da_celula(dia)
         acao = request.POST.get("acao")
         try:
             if acao == "turno":
@@ -238,9 +277,24 @@ class CellView(ManagerRequiredMixin, View):
                 folga = get_object_or_404(RestDay, worker=worker, date=dia, restaurant=restaurant)
                 services.remove_rest_day(rest_day=folga)
                 messages.success(request, "Folga retirada")
-            elif acao in ("apagar", "despublicar"):
-                turno = get_object_or_404(Shift, pk=request.POST.get("turno"), worker=worker, restaurant=restaurant)
-                if acao == "apagar":
+            elif acao in ("editar", "apagar", "despublicar"):
+                turno_id = id_do_texto(request.POST.get("turno"))
+                if not turno_id:
+                    raise Http404
+                turno = get_object_or_404(Shift, pk=turno_id, worker=worker, restaurant=restaurant)
+                if acao == "editar":
+                    form = EditShiftForm(request.POST, shift=turno)
+                    if not form.is_valid():
+                        raise ValidationError("Verifique os campos do turno.")
+                    alterado = services.update_shift(
+                        shift=turno, start=form.cleaned_data["start"], end=form.cleaned_data["end"],
+                        work_area=form.cleaned_data["work_area"],
+                    )
+                    if alterado:
+                        messages.success(request, "Turno alterado")
+                    else:
+                        messages.info(request, "Nada mudou")
+                elif acao == "apagar":
                     services.remove_shift(shift=turno)
                     messages.success(request, "Turno apagado")
                 else:
@@ -271,7 +325,7 @@ class BulkView(ManagerRequiredMixin, View):
             restaurant=restaurant,
             template=form.cleaned_data["template"],
             workers=form.cleaned_data["workers"],
-            days=[parse_date(d) for d in form.cleaned_data["days"]],
+            days=[data_do_texto(d) for d in form.cleaned_data["days"]],
         )
         messages.success(request, f"{criados} turno(s) criado(s) em rascunho")
         return redirect(_url_semana(semana))

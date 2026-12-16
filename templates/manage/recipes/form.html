@@ -21,7 +21,7 @@ estavam, para o consumo de um dia passado usar a desse dia.{% endcomment %}
   <input type="hidden" name="n_linhas" value="{{ n_linhas }}">
   {% if erro %}<p class="aviso aviso-perigo" role="alert">{{ erro }}</p>{% endif %}
 
-  <div class="cartao grid gap-5 p-6 sm:grid-cols-[minmax(0,1fr)_12rem_12rem]">
+  <div class="cartao grid gap-5 p-cartao sm:grid-cols-[minmax(0,1fr)_12rem_12rem]">
     <div class="space-y-1.5">
       <label for="nome" class="block text-sm font-medium">Nome <span class="text-ardosia" aria-hidden="true">*</span></label>
       <input id="nome" type="text" name="nome" value="{{ dados.nome }}" maxlength="120" required class="campo-input">
@@ -40,7 +40,7 @@ estavam, para o consumo de um dia passado usar a desse dia.{% endcomment %}
   </div>
 
   <div class="cartao">
-    <div class="grid gap-5 border-b border-linha p-6 sm:grid-cols-[10rem_12rem_minmax(0,1fr)]">
+    <div class="grid gap-5 border-b border-linha p-cartao sm:grid-cols-[10rem_12rem_minmax(0,1fr)]">
       <div class="space-y-1.5">
         <label for="doses" class="block text-sm font-medium">Doses</label>
         <input id="doses" type="text" inputmode="decimal" name="doses" value="{{ dados.doses }}" required class="campo-input font-dados text-right">
@@ -77,13 +77,13 @@ estavam, para o consumo de um dia passado usar a desse dia.{% endcomment %}
         </tbody>
       </table>
     </div>
-    <p class="border-t border-linha px-6 py-3.5 text-xs text-ardosia">
+    <p class="border-t border-linha px-cartao py-3.5 text-xs text-ardosia">
       A quantidade é a limpa, na unidade do artigo. A quebra é o que se perde a descascar e a limpar: com 20 %, 200 g limpos gastam 250 g do stock.
       Uma linha sem artigo ou com a quantidade vazia fica de fora. Precisa de mais linhas? Guarde e volte a editar.
     </p>
   </div>
 
-  <div class="cartao p-6">
+  <div class="cartao p-cartao">
     <label for="notas" class="block text-sm font-medium">Preparação</label>
     <textarea id="notas" name="notas" rows="5" class="campo-input mt-1.5">{{ dados.notas }}</textarea>
   </div>

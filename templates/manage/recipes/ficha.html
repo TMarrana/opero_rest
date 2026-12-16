@@ -15,7 +15,7 @@
     {% include "components/botao.html" with label="Ficha para a cozinha" variante="fantasma" href=url_imprimir %}
     {% endif %}
     {% url 'recipes:editar' ficha.pk as url_editar %}
-    {% include "components/botao.html" with label="Editar" href=url_editar %}
+    {% include "components/botao.html" with label="Editar" icone="lapis" href=url_editar %}
   </div>
 </div>
 
@@ -120,7 +120,7 @@
 
   <aside class="space-y-4 self-start">
     {% if custo.lines %}
-    <section class="cartao p-6">
+    <section class="cartao p-cartao">
       <dl class="space-y-3">
         <div>
           <dt class="text-xs text-ardosia">Custo por dose</dt>
@@ -146,7 +146,7 @@
     <section class="cartao">
       <h2 class="cartao-cabecalho cartao-titulo">Entra em</h2>
       <ul class="divide-y divide-linha">
-        {% for r in usada_em %}<li class="px-6 py-3.5 text-sm"><a href="{% url 'recipes:ficha' r.pk %}" class="link-texto">{{ r.name }}</a></li>{% endfor %}
+        {% for r in usada_em %}<li class="px-cartao py-3.5 text-sm"><a href="{% url 'recipes:ficha' r.pk %}" class="link-texto">{{ r.name }}</a></li>{% endfor %}
       </ul>
     </section>
     {% endif %}
@@ -156,7 +156,7 @@
       <h2 class="cartao-cabecalho cartao-titulo">Versões</h2>
       <ul class="divide-y divide-linha">
         {% for v in versoes %}
-        <li class="flex items-baseline justify-between gap-3 px-6 py-3.5 text-sm {% if v == versao %}bg-neutro-50{% endif %}">
+        <li class="flex items-baseline justify-between gap-3 px-cartao py-3.5 text-sm {% if v == versao %}bg-neutro-50{% endif %}">
           <a href="?versao={{ v.number }}" class="font-dados link-texto">v{{ v.number }}</a>
           <span class="flex-1 text-xs text-ardosia">{{ v.created_by }}</span>
           <span class="font-dados text-xs">desde {{ v.valid_from|date:"d/m/Y" }}{% if v == em_vigor %} · em vigor{% endif %}</span>
@@ -166,7 +166,7 @@
     </section>
     {% endif %}
 
-    <form method="post" class="cartao p-6">
+    <form method="post" class="cartao p-cartao">
       {% csrf_token %}
       {% if ficha.is_active %}
       <input type="hidden" name="acao" value="arquivar">

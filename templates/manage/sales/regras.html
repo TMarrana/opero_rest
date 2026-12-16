@@ -8,13 +8,13 @@
 
 <form method="post" class="mt-6 max-w-lg space-y-5">
   {% csrf_token %}
-  <div class="cartao space-y-5 p-6">
+  <div class="cartao space-y-5 p-cartao">
     {% include "components/campo.html" with field=form.day_cutoff_hour %}
     {% include "components/campo.html" with field=form.service_change_hour %}
     {% include "components/campo.html" with field=form.series %}
     {% include "components/campo.html" with field=form.hourly_cost %}
   </div>
-  <div class="cartao space-y-5 p-6">
+  <div class="cartao space-y-5 p-cartao">
     <h2 class="cartao-titulo">Stock pelas vendas</h2>
     <label class="flex min-h-toque cursor-pointer items-start gap-2 text-sm">
       {{ form.stock_enabled }}

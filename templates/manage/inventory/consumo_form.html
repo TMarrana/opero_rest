@@ -14,7 +14,7 @@
 <form method="post" class="mt-6 max-w-2xl space-y-5">
   {% csrf_token %}
   {% if erro %}<p class="aviso aviso-perigo" role="alert">{{ erro }}</p>{% endif %}
-  <div class="cartao grid gap-5 p-6 sm:grid-cols-3">
+  <div class="cartao grid gap-5 p-cartao sm:grid-cols-3">
     <div class="space-y-1.5 sm:col-span-2">
       <label for="pessoa" class="block text-sm font-medium">Quem consumiu <span class="text-ardosia" aria-hidden="true">*</span></label>
       <select id="pessoa" name="pessoa" required class="campo-input">
@@ -40,7 +40,7 @@
 
   {% include "partials/inventory/consumo_linhas.html" %}
 
-  <div class="cartao p-6">
+  <div class="cartao p-cartao">
     <label for="nota" class="block text-sm font-medium">Observação</label>
     <input id="nota" type="text" name="nota" maxlength="200" value="{{ dados.nota|default:'' }}" class="campo-input mt-1.5">
   </div>

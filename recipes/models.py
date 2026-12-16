@@ -1,8 +1,8 @@
 """
 Fichas técnicas (Fase 13).
 
-As fichas são do grupo; os artigos continuam a ser de cada casa (decisão da
-secção 12 por tomar). Por isso uma linha guarda o nome e a unidade do artigo,
+As fichas são do grupo; os artigos são de cada casa (decidido a
+2026-10-27). Por isso uma linha guarda o nome e a unidade do artigo,
 e em cada casa liga-se ao artigo com o mesmo nome e a mesma unidade. O custo
 é o de cada casa, com o `reference_cost` dos artigos de lá.
 

@@ -26,7 +26,7 @@ pessoa é sempre o próprio. Alterar anula o antigo e regista o novo.{% endcomme
   {% csrf_token %}
   <input type="hidden" name="casa" value="{{ casa.pk }}">
   {% if erro %}<p class="aviso aviso-perigo" role="alert">{{ erro }}</p>{% endif %}
-  <div class="cartao space-y-4 p-5">
+  <div class="cartao space-y-4 p-cartao">
     <div class="space-y-1.5">
       <label for="dia" class="block text-sm font-medium">Dia</label>
       <input id="dia" type="date" name="dia" value="{{ dia }}" max="{{ hoje|date:'Y-m-d' }}" class="campo-input font-dados">
@@ -44,7 +44,7 @@ pessoa é sempre o próprio. Alterar anula o antigo e regista o novo.{% endcomme
 
   {% include "partials/inventory/consumo_linhas.html" %}
 
-  <div class="cartao p-5">
+  <div class="cartao p-cartao">
     <label for="nota" class="block text-sm font-medium">Observação</label>
     <input id="nota" type="text" name="nota" maxlength="200" value="{{ dados.nota|default:'' }}" class="campo-input mt-1.5">
   </div>

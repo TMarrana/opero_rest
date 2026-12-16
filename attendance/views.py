@@ -3,11 +3,10 @@ import datetime
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Q
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.dateparse import parse_date
 from django.utils.decorators import method_decorator
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
@@ -16,15 +15,16 @@ from django.views.generic import TemplateView
 
 from core import exports
 from core.mixins import ManagerRequiredMixin
-from core.utils import restaurant_scope, workers_scope
+from core.utils import data_do_texto, mes_do_texto, restaurant_scope, workers_scope
 from sales.services import dia_de_servico
 from shifts.models import Shift
 from workers.models import Worker
 
+from . import desvios
 from . import month as mes
 from .forms import CorrectionDecisionForm, EntryCorrectionForm
 from .models import CorrectionRequest, MonthClose, TimeEntry
-from .selectors import desvios_do_dia, overlapping_entries, tabela_registos, workers_for_month
+from .selectors import overlapping_entries, tabela_registos, workers_for_month
 from .services import add_manual_entry, annul_entry, correct_entry, decide_correction, overlapping
 
 
@@ -55,7 +55,7 @@ class TeamDayView(ManagerRequiredMixin, TemplateView):
         ctx = super().get_context_data(**kwargs)
         restaurant = self.request.restaurant
         hoje = dia_de_servico(restaurant)
-        dia = parse_date(self.request.GET.get("dia", "") or "") or hoje
+        dia = data_do_texto(self.request.GET.get("dia")) or hoje
         # Quem estava na casa nesse dia: os ativos, quem saiu nesse dia ou
         # depois, e quem picou nesse dia (num dia passado, quem já saiu
         # continua no dia em que trabalhou).
@@ -95,7 +95,7 @@ class TeamDayView(ManagerRequiredMixin, TemplateView):
                     "visita": visita,
                     "registos": registos,
                     "previstos": turnos,
-                    "desvios": desvios_do_dia(turnos, do_dia, agora),
+                    "desvios": desvios.textos(turnos, do_dia, agora),
                     "em_turno": any(r.is_open for r in registos),
                     "por_resolver": any(r.is_unresolved(now=agora) for r in registos),
                     "total": sum((r.worked(until=agora) for r in do_dia), datetime.timedelta()),
@@ -118,11 +118,10 @@ class TeamDayView(ManagerRequiredMixin, TemplateView):
         )
         return ctx
 
-
     def get(self, request, *args, **kwargs):
         formato = exports.formato_pedido(request)
         if formato:
-            dia = parse_date(request.GET.get("dia", "") or "") or dia_de_servico(request.restaurant)
+            dia = data_do_texto(request.GET.get("dia")) or dia_de_servico(request.restaurant)
             inicio, fim = mes.month_range(dia)
             return exports.responder(
                 formato, [tabela_registos(request.restaurant, inicio, fim)], f"ponto-{inicio:%Y-%m}"
@@ -131,8 +130,8 @@ class TeamDayView(ManagerRequiredMixin, TemplateView):
 
 
 class EntryCorrectionView(ManagerRequiredMixin, View):
-    """Correção auditada de um registo (invariante 5): motivo e autor
-    obrigatórios, gravados no próprio registo."""
+    """Correção auditada de um registo (invariante 5): o autor e a hora
+    ficam sempre no histórico; o motivo é opcional para o gerente."""
 
     def _get_entry(self, request, pk):
         return get_object_or_404(
@@ -215,7 +214,7 @@ class EntryAddView(ManagerRequiredMixin, View):
 
     def get(self, request, pk):
         worker = self._get_worker(request, pk)
-        dia = parse_date(request.GET.get("dia", "") or "") or timezone.localdate()
+        dia = data_do_texto(request.GET.get("dia")) or timezone.localdate()
         form = EntryCorrectionForm(initial={"check_in": f"{dia.isoformat()}T09:00"})
         return render(request, "manage/attendance/acrescentar.html", self._contexto(request, worker, form, dia))
 
@@ -274,7 +273,11 @@ class CorrectionRequestListView(ManagerRequiredMixin, TemplateView):
 
 
 class CorrectionDecideView(ManagerRequiredMixin, View):
+    ACOES = ("aprovar", "recusar")
+
     def post(self, request, pk, acao):
+        if acao not in self.ACOES:
+            raise Http404
         pedido = get_object_or_404(_scoped_requests(request), pk=pk)
         form = CorrectionDecisionForm(request.POST)
         form.is_valid()
@@ -293,11 +296,7 @@ class CorrectionDecideView(ManagerRequiredMixin, View):
 
 def _mes_pedido(request):
     """Mês escolhido em ?mes=AAAA-MM; por defeito, o mês anterior."""
-    valor = request.GET.get("mes") or request.POST.get("mes") or ""
-    try:
-        return datetime.datetime.strptime(valor, "%Y-%m").date()
-    except ValueError:
-        return mes.previous_month(timezone.localdate())
+    return mes_do_texto(request.GET.get("mes") or request.POST.get("mes")) or mes.previous_month(timezone.localdate())
 
 
 @method_decorator(never_cache, name="dispatch")
@@ -351,7 +350,7 @@ class MonthView(ManagerRequiredMixin, View):
                 "mes_anterior": mes.previous_month(escolhido),
                 "mes_seguinte": mes.next_month(escolhido),
                 "pode_aprovar": escolhido < atual,
-                "pode_avancar": mes.next_month(escolhido) < atual,
+                "pode_avancar": mes.next_month(escolhido) <= atual,
                 "linhas": linhas,
                 "aprovados": sum(1 for l in linhas if l["fecho"]),
                 "reaberturas": MonthClose.objects.filter(

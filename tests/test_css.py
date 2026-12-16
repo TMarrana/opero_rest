@@ -118,3 +118,25 @@ def test_aviso_de_css_so_com_debug(tmp_path, settings):
     assert [a.id for a in avisar_css_desatualizado(None)] == ["opero.W001"]
     settings.DEBUG = False
     assert avisar_css_desatualizado(None) == []
+
+
+@pytest.mark.parametrize(
+    "fonte",
+    ["vendas/views.py", "vendas/group_views.py", "vendas/forms.py", "core/templatetags/interface.py", "static/js/app.js"],
+)
+def test_aviso_de_css_ve_os_mesmos_ficheiros_que_o_tailwind(tmp_path, settings, fonte):
+    """As classes escritas numa view, num formulário, num templatetag ou no
+    app.js também entram no CSS (content do tailwind.config.js)."""
+    from core.checks import avisar_css_desatualizado
+
+    css = tmp_path / "static" / "css" / "app.css"
+    css.parent.mkdir(parents=True)
+    css.write_text("a{}")
+    os.utime(css, (1000, 1000))
+    ficheiro = tmp_path / fonte
+    ficheiro.parent.mkdir(parents=True, exist_ok=True)
+    ficheiro.write_text("x = 'bg-floresta'")
+    os.utime(ficheiro, (2000, 2000))
+    settings.BASE_DIR = tmp_path
+    settings.DEBUG = True
+    assert [a.id for a in avisar_css_desatualizado(None)] == ["opero.W001"]

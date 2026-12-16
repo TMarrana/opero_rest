@@ -38,7 +38,7 @@
       </table>
     </div>
     {% else %}
-    <div class="px-6 py-10 text-center text-sm text-ardosia">Não há pedidos por decidir.</div>
+    <div class="px-cartao py-10 text-center text-sm text-ardosia">Não há pedidos por decidir.</div>
     {% endif %}
   </div>
 </section>
@@ -50,7 +50,7 @@
   <div class="mt-3 cartao">
     <ul class="divide-y divide-linha">
       {% for r in por_resolver %}
-      <li class="flex items-baseline justify-between px-6 py-3.5 text-sm">
+      <li class="flex items-baseline justify-between px-cartao py-3.5 text-sm">
         <span><span class="font-medium">{{ r.worker.full_name }}</span> · <span class="font-dados">entrada {{ r.check_in|date:"d/m H:i" }}</span></span>
         <a href="{% url 'attendance:corrigir' r.pk %}" class="link-texto">Indicar saída</a>
       </li>
@@ -67,11 +67,14 @@
   <div class="mt-3 cartao">
     <ul class="divide-y divide-linha">
       {% for r in sobrepostos %}
-      <li class="flex flex-wrap items-baseline justify-between gap-2 px-6 py-3.5 text-sm">
+      <li class="flex flex-wrap items-baseline justify-between gap-2 px-cartao py-3.5 text-sm">
         <span><span class="font-medium">{{ r.worker.full_name }}</span> · <span class="font-dados">{{ r.check_in|date:"d/m H:i" }} &rarr; {% if r.check_out %}{{ r.check_out|date:"H:i" }}{% else %}sem saída{% endif %}</span>{% if r.corrected_by %} <span class="text-xs text-ardosia">(corrigido)</span>{% endif %}</span>
-        <span class="whitespace-nowrap">
+        <span class="acoes-linha whitespace-nowrap">
           <a href="{% url 'attendance:corrigir' r.pk %}?voltar={{ request.path|urlencode }}%23sobrepostos" class="link-texto">Corrigir</a>
-          <a href="{% url 'attendance:corrigir' r.pk %}?apagar=1&voltar={{ request.path|urlencode }}%23sobrepostos" class="ml-3 link-acao-perigo">Apagar</a>
+          {% url 'attendance:corrigir' r.pk as url_corrigir %}
+          {% with voltar_q=request.path|urlencode %}
+          {% include "components/apagar.html" with label="Apagar registo" confirmar="Apagar" href=url_corrigir|add:"?apagar=1&voltar="|add:voltar_q|add:"%23sobrepostos" %}
+          {% endwith %}
         </span>
       </li>
       {% endfor %}
@@ -100,7 +103,7 @@
       </table>
     </div>
     {% else %}
-    <div class="px-6 py-10 text-center text-sm text-ardosia">Ainda não há pedidos decididos.</div>
+    <div class="px-cartao py-10 text-center text-sm text-ardosia">Ainda não há pedidos decididos.</div>
     {% endif %}
   </div>
 </section>

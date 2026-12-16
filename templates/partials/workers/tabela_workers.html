@@ -23,7 +23,7 @@
             {% else %}
             <div class="flex items-center justify-end gap-1.5">
               {% url 'workers:editar' w.pk as url_editar %}
-              {% include "components/botao.html" with label="Editar" tamanho="sm" href=url_editar %}
+              {% include "components/botao.html" with label="Editar" tamanho="sm" icone="lapis" href=url_editar %}
               {% menu_acoes nome=w.full_name %}
               <a href="{% url 'workers:codigo' w.pk %}" class="nav-item w-full">{% if w.has_code %}Repor código{% else %}Definir código{% endif %}</a>
               <a href="{% url 'workers:conta' w.pk %}" class="nav-item w-full">{% if w.user %}Conta da app{% else %}Dar acesso à app{% endif %}</a>
@@ -38,7 +38,7 @@
     </table>
   </div>
   {% else %}
-  <div class="px-6 py-12 text-center text-sm text-ardosia">
+  <div class="px-cartao py-12 text-center text-sm text-ardosia">
     {% if filtros.q %}
     <p>Nenhum trabalhador corresponde à pesquisa.</p>
     {% else %}
