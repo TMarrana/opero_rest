@@ -8,7 +8,7 @@ ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS")  # noqa: F405
 # Atrás do proxy do alojamento: o HTTPS termina lá e chega aqui como
 # X-Forwarded-Proto. Sem isto o SECURE_SSL_REDIRECT entra em ciclo.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-# Os grupos entram em <endereço>.opero.pt; o CSRF tem de os aceitar.
+# Os grupos entram em <endereço>.opero.com.pt; o CSRF tem de os aceitar.
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])  # noqa: F405
 
 # Cache partilhada entre os processos do gunicorn (limite de tentativas e

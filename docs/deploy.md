@@ -19,14 +19,14 @@ Cloudflare: só o DNS (nuvem cinzenta, sem proxy)
 ## 1. Antes de começar (o que tem de existir)
 
 - [ ] `opero.com.pt` delegado ao Cloudflare e a zona **Active** no Cloudflare (`Resolve-DnsName opero.com.pt -Type NS` devolve os nameservers do Cloudflare).
-- [ ] Conta na Hetzner (ou outro fornecedor na UE) e a tua chave SSH pública.
+- [ ] Conta na Hetzner (já existe) e a tua chave SSH pública. A VPS é **nova e só do Opero** (não partilha máquina com outro projeto).
 - [ ] Um **token da API do Cloudflare** só com `Zone → DNS → Edit` e só nesta zona. Serve ao Caddy para provar o domínio ao pedir o certificado wildcard. Não é a chave global.
-- [ ] Sítio **fora da VPS** para os backups (secção 7), e um acordo de tratamento de dados (DPA) com esse fornecedor, porque os backups têm dados pessoais de trabalhadores.
+- [ ] Conta no **Scaleway** (Object Storage, região Paris `fr-par` ou Amesterdão `nl-ams`) para os backups, fora da conta Hetzner (secção 7), e aceitar o acordo de tratamento de dados (DPA) dele, porque os backups têm dados pessoais de trabalhadores.
 - [ ] O PR com este ficheiro fundido na `main`, e o CI (SQLite, PostgreSQL e CSS) verde.
 
 ## 2. A máquina
 
-1. Criar a VPS na região da UE com **Ubuntu 24.04 LTS**, 2 vCPU e 4 GB de RAM chegam para um piloto com duas casas. Confirmar o nome atual do tipo no painel. Ativar o IPv4 e o IPv6, **os backups automáticos do fornecedor** (snapshots) e a tua chave SSH. Sem palavra-passe de root.
+1. Criar a VPS na região da UE com **Ubuntu 24.04 LTS**, 2 vCPU e 4 GB de RAM chegam para um piloto com duas casas. Na Hetzner é o tipo **CX23** (cerca de 5,49 € + 0,50 € de IPv4, sem IVA, a confirmar no painel), em Falkenstein ou Nuremberga; se estiver esgotado, escolher outro local UE. Ativar o IPv4 e o IPv6, **os backups automáticos do fornecedor** (snapshots) e a tua chave SSH. Sem palavra-passe de root.
 2. Firewall (no fornecedor e no `ufw`): só **22**, **80** e **443**.
 3. Primeiro acesso e endurecimento básico:
 
@@ -196,7 +196,15 @@ Um domínio próprio de um cliente (por exemplo `peco.pt` a apontar para o Opero
 
 **O que se guarda:** a base de dados. Não há ficheiros de utilizadores. O `.env` guarda-se à parte, num cofre de palavras-passe (sem ele, não se recupera a chave nem a ligação).
 
-**Regra:** `pg_dump` diário, **cifrado**, guardado 30 dias **noutro sítio** que não a VPS (outro fornecedor ou outro datacenter). Os snapshots do fornecedor não substituem isto.
+**Regra:** `pg_dump` diário, **cifrado**, guardado 30 dias **noutro sítio** que não a VPS. Decidido a 2026-12-16: **Scaleway Object Storage** (S3, França), noutra empresa e noutra conta que a VPS, para que uma suspensão da conta Hetzner não leve a VPS e os backups de uma vez. Os snapshots do fornecedor da VPS não substituem isto.
+
+**Preparar o destino (uma vez, no painel do Scaleway):**
+
+1. Criar um bucket privado (por exemplo `opero-backups`) em `fr-par` ou `nl-ams`. Classe **One Zone** chega (os dumps já são cópias); **Multi-AZ** se quiseres mais resistência, por poucos cêntimos.
+2. Criar uma **regra de ciclo de vida** no bucket que apaga objetos com mais de 30 dias.
+3. Criar uma chave de acesso de um utilizador de aplicação (IAM) **só com permissão neste bucket**, e não a chave da conta. Essa chave fica só na VPS.
+4. Ativar **versionamento** (ou bloqueio de objetos) se a classe de armazenamento o permitir, para que um erro ou intrusão na VPS não apague os backups [verificar na documentação do Scaleway].
+5. Configurar o `rclone` com o utilizador `opero` (`rclone config`, tipo `s3`, fornecedor `Scaleway`, endpoint `s3.fr-par.scw.cloud` e região `fr-par`; ou `s3.nl-ams.scw.cloud` e `nl-ams`). O ficheiro fica em `~/.config/rclone/rclone.conf` com `chmod 600`. Testar: `rclone lsd scaleway:` e `rclone copy teste.txt scaleway:opero-backups`.
 
 ```bash
 # /usr/local/bin/opero-backup.sh   (chmod 700, dono opero)
@@ -206,13 +214,14 @@ pg_dump -Fc "postgres://opero:<palavra-passe>@localhost:5432/opero" \
   | gpg --batch --yes --encrypt --recipient <ID-DA-CHAVE-DE-BACKUP> \
   > /var/backups/opero/opero-$dia.dump.gpg
 find /var/backups/opero -name 'opero-*.dump.gpg' -mtime +30 -delete
-# enviar para fora da VPS (rclone, rsync ou scp para o destino escolhido):
-rclone copy /var/backups/opero remoto:opero-backups
+# enviar para fora da VPS (Scaleway Object Storage, remoto "scaleway" do rclone):
+rclone copy /var/backups/opero scaleway:opero-backups --include 'opero-*.dump.gpg'
 ```
 
 - Agendar com `cron` ou com um `systemd timer`, todos os dias fora das horas de serviço (por exemplo às 04:30).
 - A chave **privada** do gpg fica fora da VPS. Quem tiver o backup e a chave lê os dados de todos os trabalhadores.
-- O destino também tem de apagar ao fim de 30 dias (política do próprio bucket ou do cron remoto).
+- O destino apaga ao fim de 30 dias pela regra de ciclo de vida do bucket (passo 2 acima). O `rclone copy` nunca apaga no destino, por isso a regra do bucket é obrigatória.
+- Para o restauro, descarregar o ficheiro com `rclone copy scaleway:opero-backups/opero-AAAA-MM-DD.dump.gpg .` (a saída grátis do Scaleway é de 75 GB por mês, muito mais do que os dumps).
 - **Ver o alarme de falha:** um backup que falha em silêncio é o pior. Fazer o script avisar (por exemplo, um ping a um monitor gratuito só no fim do sucesso).
 
 ### O restauro testado (obrigatório antes do piloto)

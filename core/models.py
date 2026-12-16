@@ -27,7 +27,7 @@ class Organization(TimeStampedModel):
         max_length=40,
         unique=True,
         validators=[validate_subdomain],
-        help_text="O grupo entra em <endereço>.opero.pt. Letras minúsculas, números e hífenes. "
+        help_text="O grupo entra em <endereço>.opero.com.pt. Letras minúsculas, números e hífenes. "
         "Mudá-lo obriga a ativar de novo os tablets e a instalar de novo a app.",
     )
     is_active = models.BooleanField("ativo", default=True)

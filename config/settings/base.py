@@ -59,7 +59,7 @@ MIDDLEWARE = [
 ]
 
 # Isolamento entre clientes (decidido a 2026-10-27): cada grupo entra em
-# <endereço>.OPERO_BASE_DOMAIN, por exemplo tasca.opero.pt. Vazio, não há
+# <endereço>.OPERO_BASE_DOMAIN, por exemplo tasca.opero.com.pt. Vazio, não há
 # subdomínios e tudo funciona num só endereço (desenvolvimento e testes).
 OPERO_BASE_DOMAIN = env("OPERO_BASE_DOMAIN", default="").lower().strip(".")
 
