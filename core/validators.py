@@ -25,7 +25,7 @@ def validate_nif(valor):
 
 def validate_subdomain(valor):
     """O endereço de um grupo: a parte antes do domínio, como em
-    tasca.opero.pt."""
+    tasca.opero.com.pt."""
     if not _SUBDOMAIN.match(valor or ""):
         raise ValidationError(
             "Use só letras minúsculas sem acentos, números e hífenes, sem hífen no início nem no fim."

@@ -96,7 +96,7 @@ class TestEntrada:
         assert "_auth_user_id" not in client.session
 
     def test_superutilizador_entra_em_todos(self, client, restaurant):
-        dono = User.objects.create_superuser(email="plataforma@opero.pt", password=PASSWORD)
+        dono = User.objects.create_superuser(email="plataforma@opero.com.pt", password=PASSWORD)
         resp = client.post(
             reverse("accounts:login"), {"username": dono.email, "password": PASSWORD}, **_host(restaurant.organization)
         )

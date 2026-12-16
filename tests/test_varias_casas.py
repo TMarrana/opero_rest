@@ -107,7 +107,7 @@ class TestIsolamento:
 
     def test_user_without_restaurant_sees_nothing(self, client, restaurant):
         """Antes da Fase 9, um utilizador sem restaurante via tudo."""
-        solto = User.objects.create_superuser(email="solto@opero.pt", password="segredo-de-teste-123")
+        solto = User.objects.create_superuser(email="solto@opero.com.pt", password="segredo-de-teste-123")
         client.force_login(solto)
         assert client.get(reverse("dashboard:home")).status_code == 403
         assert client.get(reverse("inventory:lista")).status_code == 403

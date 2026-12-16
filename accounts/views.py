@@ -58,7 +58,7 @@ def csrf_failure(request, reason=""):
 
 
 class AddressView(View):
-    """No domínio sem grupo (opero.pt): leva ao endereço do restaurante.
+    """No domínio sem grupo (opero.com.pt): leva ao endereço do restaurante.
     Pede o endereço e não o email, para não dizer que contas existem."""
 
     template_name = "accounts/endereco.html"
@@ -71,7 +71,7 @@ class AddressView(View):
     def post(self, request):
         if not settings.OPERO_BASE_DOMAIN:
             return redirect("accounts:login")
-        # Aceita o que se copia da barra do browser: https://tasca.opero.pt/
+        # Aceita o que se copia da barra do browser: https://tasca.opero.com.pt/
         valor = request.POST.get("endereco", "").strip().lower().split("//")[-1].rstrip("/")
         valor = valor.removesuffix("." + settings.OPERO_BASE_DOMAIN)
         grupo = Organization.objects.filter(subdomain=valor, is_active=True).first() if valor else None

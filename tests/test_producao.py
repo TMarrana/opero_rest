@@ -7,8 +7,8 @@ from django.core.management.base import CommandError
 
 def _prod(monkeypatch):
     monkeypatch.setenv("DJANGO_SECRET_KEY", "x" * 60)
-    monkeypatch.setenv("DJANGO_ALLOWED_HOSTS", ".opero.pt")
-    monkeypatch.setenv("DJANGO_CSRF_TRUSTED_ORIGINS", "https://*.opero.pt")
+    monkeypatch.setenv("DJANGO_ALLOWED_HOSTS", ".opero.com.pt")
+    monkeypatch.setenv("DJANGO_CSRF_TRUSTED_ORIGINS", "https://*.opero.com.pt")
     monkeypatch.delenv("SENTRY_DSN", raising=False)
     import config.settings.prod as prod
 
@@ -18,7 +18,7 @@ def _prod(monkeypatch):
 def test_prod_atras_de_proxy_https(monkeypatch):
     prod = _prod(monkeypatch)
     assert prod.SECURE_PROXY_SSL_HEADER == ("HTTP_X_FORWARDED_PROTO", "https")
-    assert prod.CSRF_TRUSTED_ORIGINS == ["https://*.opero.pt"]
+    assert prod.CSRF_TRUSTED_ORIGINS == ["https://*.opero.com.pt"]
 
 
 def test_prod_cache_partilhada_entre_processos(monkeypatch):
@@ -45,7 +45,7 @@ def test_prod_sentry_sem_dados_pessoais_nem_variaveis_locais(monkeypatch):
     monkeypatch.setattr("sentry_sdk.init", lambda **kw: chamadas.append(kw))
     monkeypatch.setenv("SENTRY_DSN", "https://chave@sentry.example/1")
     monkeypatch.setenv("DJANGO_SECRET_KEY", "x" * 60)
-    monkeypatch.setenv("DJANGO_ALLOWED_HOSTS", ".opero.pt")
+    monkeypatch.setenv("DJANGO_ALLOWED_HOSTS", ".opero.com.pt")
     import config.settings.prod as prod
 
     importlib.reload(prod)
