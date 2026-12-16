@@ -466,3 +466,16 @@ def test_ficha_inativa_mostra_a_data_de_saida(client, manager, restaurant):
     assert "Saiu a 31/10/2026" in ficha
     lista = client.get(reverse("workers:lista") + "?inativos=1").content.decode()
     assert "Saiu a 31/10/2026" in lista
+
+
+class TestSetas:
+    def test_mes_passado_avanca_ate_ao_mes_atual(self, client, worker, manager, mes_passado):
+        client.force_login(manager)
+        resposta = client.get(reverse("attendance:mes") + f"?mes={mes_passado:%Y-%m}")
+        assert resposta.context["pode_avancar"]
+
+    def test_mes_atual_nao_avanca(self, client, worker, manager):
+        client.force_login(manager)
+        atual = mes.month_start(timezone.localdate())
+        resposta = client.get(reverse("attendance:mes") + f"?mes={atual:%Y-%m}")
+        assert not resposta.context["pode_avancar"]

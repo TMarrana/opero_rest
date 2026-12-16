@@ -2,8 +2,11 @@
 {% load interface ponto %}
 {% block title %}Ponto{% endblock %}
 {% block content %}
-<div class="flex flex-wrap items-end justify-between gap-4">
-  <h1 class="titulo-pagina">Ponto da equipa</h1>
+<h1 class="titulo-pagina">Ponto da equipa</h1>
+
+{% include "manage/attendance/_nav.html" %}
+{# O dia e a exportação numa linha, como nas Receções; em ecrã estreito a exportação desce. #}
+<div class="mt-4 flex flex-wrap items-center justify-between gap-4">
   <div class="flex items-center gap-2">
     <a href="?dia={{ dia_anterior|date:'Y-m-d' }}" class="btn btn-fantasma btn-sm" aria-label="Dia anterior">&larr;</a>
     <span class="font-dados text-sm font-semibold">{{ dia|data:"D, d M Y" }}</span>
@@ -14,10 +17,8 @@
     <a href="{% url 'attendance:dia' %}" class="ml-1.5 link-acao">Hoje</a>
     {% endif %}
   </div>
+  {% exportar rotulo="Exportar o mês" %}
 </div>
-
-{% include "manage/attendance/_nav.html" %}
-<div class="mt-4 flex justify-end">{% exportar rotulo="Exportar o mês" %}</div>
 
 {% if pedidos_pendentes or total_por_resolver %}
 <a href="{% url 'attendance:pedidos' %}" class="mt-4 flex items-center justify-between rounded-xl border border-alerta-200 bg-superficie px-4 py-3 text-sm hover:bg-alerta-50">

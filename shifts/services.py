@@ -11,6 +11,7 @@ import datetime
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from .models import RestDay, Shift, WeekPublication, shift_bounds
@@ -51,30 +52,53 @@ def create_shift(*, restaurant, worker, day, template=None, start=None, end=None
 
 def bulk_create(*, restaurant, template, workers, days):
     """Aplica um turno guardado a vários trabalhadores e dias (R-034). Não
-    duplica um turno igual que já exista. Devolve quantos criou."""
+    duplica um turno que já exista: nem outro à mesma hora, nem este mesmo
+    turno guardado no dia, ainda que com as horas mudadas. Devolve quantos criou."""
     criados = 0
     with transaction.atomic():
         for worker in workers:
             for day in days:
                 inicio, _ = shift_bounds(day, template.start, template.end)
-                if Shift.objects.filter(worker=worker, start_at=inicio, pending_removal=False).exists():
+                existentes = Shift.objects.filter(worker=worker, pending_removal=False)
+                if existentes.filter(Q(start_at=inicio) | Q(template=template, work_date=day)).exists():
                     continue
                 create_shift(restaurant=restaurant, worker=worker, day=day, template=template)
                 criados += 1
     return criados
 
 
-def update_shift(*, shift, start, end, work_area=None):
-    """Mudar as horas de um turno. Se estava publicado, volta a rascunho e
-    exige nova publicação."""
-    if start == end:
-        raise ValidationError("O início e o fim do turno não podem ser iguais.")
-    shift.start_at, shift.end_at = shift_bounds(timezone.localtime(shift.start_at).date(), start, end)
-    shift.work_area = work_area
-    if shift.state == Shift.State.PUBLICADO:
-        shift.state = Shift.State.RASCUNHO
-    shift.save()
-    return shift
+# Por omissão, editar as horas não mexe na área; None tira-a.
+_MANTER = object()
+
+
+def update_shift(*, shift, start, end, work_area=_MANTER):
+    """Mudar as horas (e, se indicada, a área) de um turno, no mesmo dia.
+    Se estava publicado, volta a rascunho e exige nova publicação. Fica
+    ligado ao turno guardado de onde veio, com o mesmo nome, mesmo com
+    horas diferentes. Os conflitos só se verificam ao publicar, como ao
+    criar. Sem nada diferente não mexe no turno, que fica no estado em que
+    estava. Devolve se o turno mudou."""
+    with transaction.atomic():
+        if shift.pending_removal:
+            raise ValidationError("Este turno está marcado para remoção na publicação e já não se altera.")
+        if shift.state == Shift.State.RESERVA:
+            raise ValidationError(
+                "Este turno está em reserva por uma ausência aprovada e não se altera. "
+                "Para o mudar, cancele a ausência ou apague o turno."
+            )
+        if start is None or end is None:
+            raise ValidationError("Indique o início e o fim do turno.")
+        if start == end:
+            raise ValidationError("O início e o fim do turno não podem ser iguais.")
+        inicio, fim = shift_bounds(timezone.localtime(shift.start_at).date(), start, end)
+        area = shift.work_area if work_area is _MANTER else work_area
+        if (inicio, fim, getattr(area, "pk", None)) == (shift.start_at, shift.end_at, shift.work_area_id):
+            return False
+        shift.start_at, shift.end_at, shift.work_area = inicio, fim, area
+        if shift.state == Shift.State.PUBLICADO:
+            shift.state = Shift.State.RASCUNHO
+        shift.save()
+    return True
 
 
 def remove_shift(*, shift):

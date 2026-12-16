@@ -1,5 +1,6 @@
-{% comment %}Painel lateral de uma célula do planeador. Carregado por hx-get;
-as ações são POST normais que voltam à semana.{% endcomment %}
+{% load interface %}{% comment %}Painel lateral de uma célula do planeador. Carregado por hx-get;
+as ações são POST normais que voltam à semana. O lápis de cada turno abre,
+no sítio, o formulário para mudar as horas e a área.{% endcomment %}
 <div class="cartao p-cartao">
   <div class="flex items-start justify-between gap-2">
     <h2 class="cartao-titulo">{{ worker.full_name }}</h2>
@@ -11,15 +12,42 @@ as ações são POST normais que voltam à semana.{% endcomment %}
   {% if turnos %}
   <ul class="mt-3 space-y-2">
     {% for s in turnos %}
-    <li class="rounded-xl border border-linha px-2 py-1.5 text-sm">
+    {% comment %}Só tem form_editar o turno que se pode editar: não o que está
+    marcado para remoção nem o que está em reserva por uma ausência.{% endcomment %}
+    <li class="rounded-xl border border-linha px-2 py-1.5 text-sm"{% if s.form_editar %} x-data="{ editar: false }"{% endif %}>
       <span class="font-dados">{{ s.start_at|date:"H:i" }}&ndash;{{ s.end_at|date:"H:i" }}</span> · {{ s.label }}
       <span class="block text-xs text-ardosia">{% if s.pending_removal %}a remover na publicação{% else %}{{ s.get_state_display }}{% endif %}</span>
       {% if not s.pending_removal %}
-      <form method="post" action="{% url 'shifts:celula' worker.pk dia|date:'Y-m-d' %}" class="mt-1.5 flex items-center gap-3">
+      <div class="mt-1.5 flex items-center gap-3"{% if s.form_editar %} x-show="!editar"{% endif %}>
+        {% if s.form_editar %}
+        <button type="button" x-ref="lapis" class="icone-acao" aria-label="Editar turno das {{ s.start_at|date:'H:i' }}" title="Editar"
+                aria-controls="editar-{{ s.pk }}" x-bind:aria-expanded="editar"
+                x-on:click="editar = true; $nextTick(() => document.getElementById('{{ s.form_editar.start.id_for_label }}').focus())">{% icone "lapis" "h-4 w-4" %}</button>
+        {% endif %}
+        <form method="post" action="{% url 'shifts:celula' worker.pk dia|date:'Y-m-d' %}" class="flex items-center gap-3">
+          {% csrf_token %}
+          <input type="hidden" name="turno" value="{{ s.pk }}">
+          {% include "components/apagar.html" with label="Apagar turno" confirmar="Apagar" nome="acao" valor="apagar" abre="direita" %}
+          {% if s.state == "PUBLICADO" %}<button type="submit" name="acao" value="despublicar" class="text-xs text-ardosia underline underline-offset-2">Voltar a rascunho</button>{% endif %}
+        </form>
+      </div>
+      {% endif %}
+      {% if s.form_editar %}
+      <form method="post" action="{% url 'shifts:celula' worker.pk dia|date:'Y-m-d' %}" id="editar-{{ s.pk }}" class="mt-2 space-y-3"
+            x-show="editar" x-cloak x-on:keydown.escape.stop="editar = false; $nextTick(() => $refs.lapis.focus())">
         {% csrf_token %}
+        <input type="hidden" name="acao" value="editar">
         <input type="hidden" name="turno" value="{{ s.pk }}">
-        {% include "components/apagar.html" with label="Apagar turno" confirmar="Apagar" nome="acao" valor="apagar" abre="direita" %}
-        {% if s.state == "PUBLICADO" %}<button type="submit" name="acao" value="despublicar" class="text-xs text-ardosia underline underline-offset-2">Voltar a rascunho</button>{% endif %}
+        <div class="grid grid-cols-2 gap-2">
+          {% include "components/campo.html" with field=s.form_editar.start %}
+          {% include "components/campo.html" with field=s.form_editar.end %}
+        </div>
+        {% include "components/campo.html" with field=s.form_editar.work_area %}
+        {% if s.state == "PUBLICADO" %}<p class="text-xs text-ardosia">Volta a rascunho até à próxima publicação.</p>{% endif %}
+        <div class="flex items-center gap-2">
+          {% include "components/botao.html" with label="Guardar" tamanho="sm" %}
+          <button type="button" class="btn btn-sm btn-fantasma" x-on:click="editar = false; $nextTick(() => $refs.lapis.focus())">Cancelar</button>
+        </div>
       </form>
       {% endif %}
     </li>

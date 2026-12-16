@@ -40,3 +40,4 @@ htmlcov/
 
 # Configuracao local do MCP do PyCharm (porta desta maquina)
 /.mcp.json
+/..mcp.json.tmp

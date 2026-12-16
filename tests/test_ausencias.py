@@ -60,6 +60,14 @@ def _futuro(dias):
     return timezone.localdate() + datetime.timedelta(days=dias)
 
 
+def _periodo(worker, dias):
+    """Três dias a começar no primeiro dia útil a partir de hoje + `dias`.
+    Com datas contadas só a partir de hoje, o período calhava às vezes num
+    feriado à sexta e no fim de semana, e as férias eram recusadas."""
+    inicio = proximo_dia_util(worker, _futuro(dias))
+    return {"start_date": inicio, "end_date": inicio + 2 * DIA}
+
+
 class TestFeriados:
     def test_pascoa(self):
         assert easter(2026) == D(2026, 4, 5)
@@ -95,13 +103,13 @@ class TestTipos:
 
     def test_manager_created_absence_is_approved(self, worker, ferias, manager):
         pedido = create_request(
-            worker=worker, absence_type=ferias, start_date=_futuro(10), end_date=_futuro(12), created_by=manager
+            worker=worker, absence_type=ferias, **_periodo(worker, 10), created_by=manager
         )
         assert pedido.status == VacationRequest.Status.APROVADO
         assert pedido.decided_by == manager
 
     def test_ferias_ficam_pendentes(self, worker, ferias):
-        pedido = create_request(worker=worker, absence_type=ferias, start_date=_futuro(10), end_date=_futuro(12))
+        pedido = create_request(worker=worker, absence_type=ferias, **_periodo(worker, 10))
         assert pedido.status == VacationRequest.Status.PENDENTE
 
     def test_meio_dia_so_num_dia_e_em_tipo_que_permite(self, worker, ferias, baixa):
@@ -111,8 +119,24 @@ class TestTipos:
             create_request(worker=worker, absence_type=baixa, start_date=_futuro(10), end_date=_futuro(10), half_day=True)
 
     def test_ferias_so_em_fim_de_semana_recusadas(self, worker, ferias):
-        with pytest.raises(ValidationError, match="não tem dias úteis"):
+        with pytest.raises(ValidationError, match="não tem dias de trabalho"):
             create_request(worker=worker, absence_type=ferias, start_date=D(2030, 6, 8), end_date=D(2030, 6, 9))
+
+    def test_semana_publicada_sem_turno_nos_dias_pedidos(self, worker, ferias):
+        """Com a escala publicada, os dias sem turno não gastam férias (R-067),
+        e a recusa diz porquê, em vez de falar só de fins de semana."""
+        from shifts.models import Shift
+        from shifts.services import create_shift
+
+        domingo = D(2030, 9, 8)  # semana de 2 a 8 de setembro de 2030, sem feriados
+        turno = create_shift(
+            restaurant=worker.restaurant, worker=worker, day=domingo,
+            start=datetime.time(12), end=datetime.time(16),
+        )
+        turno.state = Shift.State.PUBLICADO
+        turno.save()
+        with pytest.raises(ValidationError, match="dias sem turno na escala publicada"):
+            create_request(worker=worker, absence_type=ferias, start_date=D(2030, 9, 2), end_date=D(2030, 9, 5))
 
     def test_tipo_arquivado_recusado(self, worker, ferias):
         ferias.archived_at = timezone.now()
@@ -123,13 +147,13 @@ class TestTipos:
 
 class TestCancelamento:
     def test_cancela_pendente_e_futuro_aprovado(self, worker, ferias, manager):
-        pendente = create_request(worker=worker, absence_type=ferias, start_date=_futuro(10), end_date=_futuro(12))
+        pendente = create_request(worker=worker, absence_type=ferias, **_periodo(worker, 10))
         cancel_request(request_obj=pendente, worker=worker)
         pendente.refresh_from_db()
         assert pendente.status == VacationRequest.Status.CANCELADO
 
         aprovado = create_request(
-            worker=worker, absence_type=ferias, start_date=_futuro(20), end_date=_futuro(22), created_by=manager
+            worker=worker, absence_type=ferias, **_periodo(worker, 20), created_by=manager
         )
         cancel_request(request_obj=aprovado, worker=worker)
         aprovado.refresh_from_db()
@@ -137,19 +161,19 @@ class TestCancelamento:
 
     def test_staff_cannot_cancel_past_absence(self, worker, ferias, manager):
         passado = create_request(
-            worker=worker, absence_type=ferias, start_date=_futuro(-10), end_date=_futuro(-8), created_by=manager
+            worker=worker, absence_type=ferias, **_periodo(worker, -10), created_by=manager
         )
         with pytest.raises(ValidationError, match="já não se pode cancelar"):
             cancel_request(request_obj=passado, worker=worker)
 
     def test_recusado_nao_se_cancela(self, worker, ferias, manager):
-        pedido = create_request(worker=worker, absence_type=ferias, start_date=_futuro(10), end_date=_futuro(12))
+        pedido = create_request(worker=worker, absence_type=ferias, **_periodo(worker, 10))
         decide_request(request_obj=pedido, user=manager, approve=False)
         with pytest.raises(ValidationError):
             cancel_request(request_obj=pedido, worker=worker)
 
     def test_cancelar_pela_vista(self, client, worker, ferias, staff_user):
-        pedido = create_request(worker=worker, absence_type=ferias, start_date=_futuro(10), end_date=_futuro(12))
+        pedido = create_request(worker=worker, absence_type=ferias, **_periodo(worker, 10))
         client.force_login(staff_user)
         assert "Cancelar pedido" in client.get(reverse("staff:ferias")).content.decode()
         client.post(reverse("staff:cancelar_ferias", args=[pedido.pk]))
@@ -158,7 +182,7 @@ class TestCancelamento:
 
     def test_nao_cancela_pedido_alheio(self, client, restaurant, ferias, staff_user, worker):
         outro = Worker.objects.create(restaurant=restaurant, full_name="Rui")
-        pedido = create_request(worker=outro, absence_type=ferias, start_date=_futuro(10), end_date=_futuro(12))
+        pedido = create_request(worker=outro, absence_type=ferias, **_periodo(outro, 10))
         client.force_login(staff_user)
         assert client.post(reverse("staff:cancelar_ferias", args=[pedido.pk])).status_code == 404
 

@@ -350,7 +350,7 @@ class MonthView(ManagerRequiredMixin, View):
                 "mes_anterior": mes.previous_month(escolhido),
                 "mes_seguinte": mes.next_month(escolhido),
                 "pode_aprovar": escolhido < atual,
-                "pode_avancar": mes.next_month(escolhido) < atual,
+                "pode_avancar": mes.next_month(escolhido) <= atual,
                 "linhas": linhas,
                 "aprovados": sum(1 for l in linhas if l["fecho"]),
                 "reaberturas": MonthClose.objects.filter(

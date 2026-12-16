@@ -19,7 +19,7 @@ from purchasing import services as compras
 from purchasing.models import Supplier
 from shifts import services as turnos
 from vacations.models import AbsenceType
-from vacations.services import create_request
+from vacations.services import count_days, create_request
 from workers.models import Worker
 
 pytestmark = pytest.mark.django_db
@@ -129,9 +129,13 @@ class TestPessoas:
         marta = Worker.objects.create(restaurant=restaurant, full_name="Marta Silva")
         rui = Worker.objects.create(restaurant=restaurant, full_name="Rui Costa")
         ferias = AbsenceType.objects.get(restaurant=restaurant, name="Férias")
+        # Um dia útil daqui a um mês: +30 e +31 dias calhavam, às quintas, num
+        # sábado e num domingo, e as férias eram recusadas.
+        dia = HOJE() + datetime.timedelta(days=30)
+        while count_days(marta, dia, dia) != 1:
+            dia += datetime.timedelta(days=1)
         for w in (marta, rui):
-            create_request(worker=w, absence_type=ferias, start_date=HOJE() + datetime.timedelta(days=30),
-                           end_date=HOJE() + datetime.timedelta(days=31))
+            create_request(worker=w, absence_type=ferias, start_date=dia, end_date=dia + datetime.timedelta(days=1))
         client.force_login(manager)
         linhas = _csv(client.get(reverse("vacations:lista"), {"trabalhador": rui.pk, "exportar": "csv"}))
         assert len(linhas) == 2 and linhas[1].startswith("Rui Costa;Férias;")
