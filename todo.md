@@ -74,13 +74,21 @@ Ecrãs que só foram verificados pelos testes ou pelo texto da página, sem ning
 
 ## 6. Infraestrutura e produção
 
-- [x] **Hosting escolhido a 2026-12-16:** VPS na UE com Caddy, gunicorn e PostgreSQL (ver `plan.md`, secção 12). Domínio `opero.com.pt` registado na PTServidor a 2026-12-16 (o `opero.pt` está ocupado) e delegado ao Cloudflare (confirmado pelo DNS a 2026-12-16). Fornecedor escolhido: Hetzner CX23 numa VPS nova; backups em Scaleway Object Storage (`docs/deploy.md`, secção 7). Falta ver a zona «Active» no Cloudflare, criar a VPS e a conta/bucket do Scaleway.
-- [ ] **Montar o ambiente de demonstração:** domínio (a marca é Opero) com DNS wildcard e certificado `*.opero.com.pt`, `OPERO_BASE_DOMAIN` e `DJANGO_ALLOWED_HOSTS=.opero.com.pt`, HTTPS, utilizadores de teste. Bloqueia a Fase 4.
+- [x] **Hosting escolhido a 2026-12-16:** VPS na UE com Caddy, gunicorn e PostgreSQL (ver `plan.md`, secção 12). Domínio `opero.com.pt` registado na PTServidor a 2026-12-16 (o `opero.pt` está ocupado) e delegado ao Cloudflare (confirmado pelo DNS a 2026-12-16). Fornecedor escolhido: Hetzner CPX22 numa VPS nova; backups em Scaleway Object Storage (`docs/deploy.md`, secção 7). Feito a 2026-12-17: zona «Active», VPS criada, primeiro deploy no ar (secção 7 do `docs/deploy.md` para os backups).
+- [x] **Montar o ambiente de demonstração:** domínio com DNS wildcard e certificado `*.opero.com.pt`, `OPERO_BASE_DOMAIN` e `DJANGO_ALLOWED_HOSTS=.opero.com.pt`, HTTPS e um grupo de teste (`teste.opero.com.pt`). Feito a 2026-12-17. Faltam utilizadores de teste de cada perfil.
 - [x] **Política de backups decidida a 2026-12-16:** diário, cifrado, 30 dias, em Scaleway Object Storage.
-- [ ] **Backups: criar a conta e o bucket no Scaleway** (regra de 30 dias, chave só para o bucket) e fazer **um restauro testado** antes do piloto.
+- [x] **Backups: conta e bucket no Scaleway** (regra de 30 dias, chave só para o bucket), script, temporizador e **um restauro testado** a 2026-12-17 (`docs/deploy.md`, secção 7).
+- [ ] **Aceitar o DPA do Scaleway** na conta (os backups têm dados pessoais de trabalhadores).
+- [ ] **Backups: ver a primeira corrida automática** (depois das 04:30 UTC): `sudo journalctl -u opero-backup.service --since yesterday --no-pager`.
+- [ ] **Backups: alarme se o backup falhar** (ping a um monitor gratuito no fim do script e `OnFailure=` no serviço).
+- [ ] **Backups: repetir o restauro com dados reais**, depois de importar o SAF-T do Peco.
+- [ ] **Monitor de disponibilidade** (por exemplo UptimeRobot) num subdomínio de um grupo, com aviso por email ou telemóvel.
+- [ ] **Sentry:** criar o projeto e pôr o `SENTRY_DSN` no `.env` da VPS, e reiniciar o `opero`.
+- [ ] **Guardar o `.env` da VPS no cofre** (a chave privada dos backups já lá está).
+- [ ] **Criar o grupo real do Peco** (`peco`) no `/admin/`, com o endereço certo e as duas casas, sem aproveitar o grupo `teste`.
 - [ ] **Envio de emails** (recuperação de password, avisos, encomendas aos fornecedores). Até lá, a password esquecida resolve-se com uma provisória gerada pelo gerente.
 - [ ] Cache partilhada em produção (a cache em base de dados do Django chega) para o bloqueio do código de ponto e os tokens do quiosque, com vários processos.
-- [ ] `collectstatic` e build do Tailwind com `--minify`, sem watch.
+- [x] `collectstatic` e build do Tailwind com `--minify`, sem watch. Feito no primeiro deploy (secção 5.4 do `docs/deploy.md`).
 - [x] Correr o `pytest` contra PostgreSQL, para os locks e as constraints serem testados de verdade. Feito a 2026-12-16: o CI do PR #3 correu `migrate` e `pytest --migrations` em PostgreSQL 16, verde.
 - [ ] Corrigir os bugs P0 e P1 dos testes funcionais da AT, quando os houver.
 
