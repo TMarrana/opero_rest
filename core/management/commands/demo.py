@@ -17,16 +17,19 @@ Fase 9: duas casas no mesmo grupo, a Tasca da Esquina e a Tasca da
 Ribeira. O gerente tem acesso às duas.
 """
 import datetime
+import os
 from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from accounts.services import dar_acesso
 from attendance.services import add_manual_entry, open_shift
 from core.models import Restaurant
+from core.validators import validate_subdomain
 from inventory.models import Category, Item
 from inventory.services import register_movement
 from vacations.models import VacationRequest
@@ -46,6 +49,14 @@ class Command(BaseCommand):
             action="store_true",
             help="Corre mesmo com DEBUG=False (so para ambientes de demonstracao).",
         )
+        parser.add_argument(
+            "--endereco",
+            help="Endereço do grupo (<endereço>.opero.com.pt). Sem ele, sai do nome da casa.",
+        )
+        parser.add_argument(
+            "--password",
+            help="Palavra-passe das contas. Sem ela, a variável OPERO_DEMO_PASSWORD, e sem esta, demo1234.",
+        )
 
     def handle(self, *args, **options):
         # Cria um superutilizador com password conhecida: nunca em producao.
@@ -54,6 +65,14 @@ class Command(BaseCommand):
                 "O demo so corre em desenvolvimento (DEBUG=True). "
                 "Use --forcar num ambiente de demonstracao."
             )
+        self.endereco = options["endereco"]
+        if self.endereco:
+            # Antes de escrever o que quer que seja na base.
+            try:
+                validate_subdomain(self.endereco)
+            except ValidationError as erro:
+                raise CommandError(f"Endereço inválido: {' '.join(erro.messages)}") from erro
+        self.password = options["password"] or os.environ.get("OPERO_DEMO_PASSWORD") or PASSWORD
         restaurant, criado = Restaurant.objects.get_or_create(
             slug="tasca-da-esquina", defaults={"name": "Tasca da Esquina"}
         )
@@ -66,7 +85,7 @@ class Command(BaseCommand):
                 defaults={"role": role, "restaurant": restaurant, "first_name": first, "last_name": last},
             )
             if novo:
-                user.set_password(PASSWORD)
+                user.set_password(self.password)
                 user.save()
             return user
 
@@ -177,8 +196,10 @@ class Command(BaseCommand):
         self._stock_vendas(restaurant, gerente)
 
         self.stdout.write(self.style.SUCCESS("Dados de demonstração prontos."))
+        # A palavra-passe so se mostra se for a publica; uma escolhida nao vai para o terminal nem para o journal.
+        palavra = f"password {PASSWORD}" if self.password == PASSWORD else "palavra-passe definida por si"
         self.stdout.write(
-            f"Contas (password {PASSWORD}): admin@tasca.pt, gerente@tasca.pt, stock@tasca.pt, marta@tasca.pt, "
+            f"Contas ({palavra}): admin@tasca.pt, gerente@tasca.pt, stock@tasca.pt, marta@tasca.pt, "
             "dono@tasca.pt (Admin do grupo)"
         )
         self.stdout.write(
@@ -193,6 +214,13 @@ class Command(BaseCommand):
         if grupo.name == esquina.name:
             grupo.name = "Grupo Tasca"
             grupo.save(update_fields=["name", "updated_at"])
+        if self.endereco and grupo.subdomain != self.endereco:
+            grupo.subdomain = self.endereco
+            try:
+                grupo.full_clean()  # apanha um endereço que já é de outro grupo
+            except ValidationError as erro:
+                raise CommandError(f"Endereço inválido: {' '.join(erro.messages)}") from erro
+            grupo.save(update_fields=["subdomain", "updated_at"])
         ribeira, _ = Restaurant.objects.get_or_create(
             slug="tasca-da-ribeira", defaults={"name": "Tasca da Ribeira", "organization": grupo, "municipality": "Porto"}
         )
@@ -201,7 +229,7 @@ class Command(BaseCommand):
             defaults={"first_name": "Dora", "last_name": "Lima", "organization": grupo, "is_group_admin": True},
         )
         if novo:
-            dono.set_password(PASSWORD)
+            dono.set_password(self.password)
             dono.save()
         dar_acesso(gerente, ribeira, User.Role.MANAGER)
 
