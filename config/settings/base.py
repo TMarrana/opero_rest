@@ -4,6 +4,7 @@ Settings base do Opero Rest.
 Nada aqui depende do ambiente. O que varia (DEBUG, BD, hosts, segredos)
 vive em dev.py / prod.py e no ficheiro .env — ver .env.example.
 """
+import os
 from pathlib import Path
 
 import environ
@@ -12,7 +13,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 env = environ.Env()
 # Lê .env se existir; em produção as variáveis vêm do ambiente real.
-environ.Env.read_env(BASE_DIR / ".env")
+# OPERO_ENV_FILE escolhe outro ficheiro (o serviço de demonstração usa o
+# .env.demo) e então o .env da aplicação não se lê: uma variável em falta no
+# .env.demo não pode ligar a demonstração à base real.
+environ.Env.read_env(os.environ.get("OPERO_ENV_FILE") or BASE_DIR / ".env")
 
 SECRET_KEY = env("DJANGO_SECRET_KEY", default="inseguro-so-para-dev")
 

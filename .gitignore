@@ -12,6 +12,8 @@ media/
 
 # Env / segredos
 .env
+.env.*
+!.env.example
 
 # Ferramentas locais
 /tools/tailwindcss.exe

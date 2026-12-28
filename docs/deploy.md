@@ -10,9 +10,13 @@
 Internet ──► Caddy (80/443, certificado wildcard)
                 └─► gunicorn (127.0.0.1:8000, 3 workers)
                         └─► PostgreSQL 16 (localhost)
+                └─► (só teste.opero.com.pt) gunicorn de demonstração (127.0.0.1:8001)
+                        └─► PostgreSQL 16, base opero_demo (dados inventados, ver 8.1)
 Cloudflare: só o DNS (nuvem cinzenta, sem proxy)
-Todos os dias 04:30 UTC: pg_dump cifrado ──► Scaleway Object Storage
+Todos os dias 04:30 UTC: pg_dump cifrado ──► Scaleway Object Storage (só a base opero)
 ```
+
+A demonstração (`teste.opero.com.pt`) vive numa **base e num serviço à parte**, para que contas com palavra-passe conhecida nunca estejam ao lado de dados de clientes. **Não entra nos backups**: refaz-se do zero com o `repor_demo`.
 
 - **Sem fila de tarefas, sem Redis, sem volume de ficheiros enviados.** O código não guarda uploads (não há `FileField` nem `ImageField`). A cache partilhada é a tabela `opero_cache` na própria base, criada pelo `migrate`.
 - **Os estáticos** são servidos pelo whitenoise, dentro do gunicorn. O Caddy só faz o HTTPS e o proxy.
@@ -184,7 +188,7 @@ sudo -u opero bash -c 'set -a; . ./.env; set +a
 
 - O `migrate` cria também a tabela da cache (`core/0005`). **Já não é preciso `createcachetable`.**
 - O `check --deploy` dá **um só aviso, o `security.W021`** (HSTS sem `preload`). É de propósito: o `preload` é irreversível e só se pede quando se tiver a certeza. Qualquer outro aviso tem de ser lido.
-- **Nunca correr `python manage.py demo` nesta base.** Cria grupos e dados de exemplo (`tasca-da-esquina`, etc.). Para uma demonstração, usar outra base e outro subdomínio.
+- **Nunca correr `python manage.py demo` nesta base.** Cria grupos e dados de exemplo (`tasca-da-esquina`, etc.). A demonstração tem base e serviço próprios: ver 8.1.
 
 ### 5.5 gunicorn como serviço
 
@@ -485,7 +489,121 @@ O superutilizador entra em todos os grupos e vê o «Admin da plataforma» no me
 4. Abrir `https://<endereço>.opero.com.pt/` e entrar.
 5. A partir daí, tudo se faz na aplicação. Os restantes utilizadores **não** se criam no admin: criam-se em «Trabalhadores», com uma palavra-passe provisória (o utilizador muda-a na primeira entrada). **Ativar o tablet** em «Dispositivo», no próprio tablet.
 
-O primeiro grupo criado foi `teste` («Casa de Teste»), só para experimentar. **O grupo do Peco cria-se à parte**, com o endereço certo, sem aproveitar o de teste.
+O primeiro grupo criado foi `teste` («Casa de Teste»), só para experimentar. **O grupo do Peco cria-se à parte**, com o endereço certo, sem aproveitar o de teste (ver 8.2). O endereço `teste` passa a ser da demonstração, que tem a sua própria base (ver 8.1).
+
+### 8.1 Demonstração em `teste.opero.com.pt`
+
+**[verificar]** Ainda não foi corrida: corrigir aqui no primeiro uso. Base nova, serviço novo e Caddy a escolher pelo nome; os dados são todos inventados (`manage.py demo`). Serve para o TM e o sócio mostrarem o Opero.
+
+**a) A base.** No `psql` (palavra-passe só com letras e números, do cofre, **diferente** da da base `opero`):
+
+```bash
+sudo -u postgres psql
+```
+
+```sql
+CREATE ROLE opero_demo LOGIN PASSWORD 'TROCAR-POR-UMA-PALAVRA-PASSE-LONGA';
+CREATE DATABASE opero_demo OWNER opero_demo ENCODING 'UTF8';
+\q
+```
+
+**b) O `.env.demo`** em `/srv/opero/app/.env.demo`, `chmod 600`, dono `opero`, nunca no git:
+
+```ini
+DJANGO_SETTINGS_MODULE=config.settings.prod
+OPERO_ENV_FILE=/srv/opero/app/.env.demo
+DJANGO_SECRET_KEY=<outra, gerada como na secção 5.2: diferente da real>
+DATABASE_URL=postgres://opero_demo:<palavra-passe>@localhost:5432/opero_demo
+DJANGO_ALLOWED_HOSTS=teste.opero.com.pt
+DJANGO_CSRF_TRUSTED_ORIGINS=https://teste.opero.com.pt
+OPERO_BASE_DOMAIN=opero.com.pt
+OPERO_DEMO_PASSWORD=<palavra-passe das contas de demonstração, do cofre; opcional>
+```
+
+- **`OPERO_ENV_FILE` é obrigatório.** Sem ele a aplicação lê também o `/srv/opero/app/.env` **real**, e uma variável em falta ou com gralha no `.env.demo` (o `DATABASE_URL`, por exemplo) ligava a demonstração à base real sem avisar. Com ele, o `.env` real não se lê.
+- O `.env.demo` está no `.gitignore` (`.env.*`), mas não o copiar para sítio nenhum nem o `git add` à mão.
+- O repositório é público: **a palavra-passe das contas não pode ser a `demo1234`** num endereço público. Com `OPERO_DEMO_PASSWORD` fica a que escolher; sem ela, o `repor_demo` gera uma e imprime-a uma vez (guardar no cofre). **Só letras, números, `-` e `_`** (o ficheiro é lido pela shell: um `$`, `#`, `;` ou espaço muda a palavra-passe sem aviso). A gerada já cumpre isto.
+- Na demonstração o `admin@tasca.pt` **não é superutilizador** (a palavra-passe é partilhada): todas as contas são do grupo `teste`.
+
+**c) O esquema** (cria também a tabela da cache):
+
+```bash
+cd /srv/opero/app
+sudo -u opero bash -c 'set -a; . ./.env.demo; set +a; /srv/opero/venv/bin/python manage.py migrate'
+```
+
+**d) O serviço** `/etc/systemd/system/opero-demo.service` (igual ao `opero.service`, com outro ambiente e outra porta):
+
+```ini
+[Unit]
+Description=Opero Rest, demonstração (gunicorn)
+After=network.target postgresql.service
+
+[Service]
+User=opero
+Group=opero
+WorkingDirectory=/srv/opero/app
+EnvironmentFile=/srv/opero/app/.env.demo
+ExecStart=/srv/opero/venv/bin/gunicorn config.wsgi --workers 2 --bind 127.0.0.1:8001 --access-logfile - --error-logfile -
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload && sudo systemctl enable --now opero-demo
+sudo systemctl is-active opero-demo
+sudo ss -ltnp | grep 8001        # só 127.0.0.1:8001; a porta 8001 nunca se abre no ufw
+```
+
+**e) O Caddy.** No `/etc/caddy/Caddyfile` o bloco passa a escolher o serviço pelo nome:
+
+```
+opero.com.pt, *.opero.com.pt {
+    tls {
+        dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+    }
+    encode zstd gzip
+    @demo host teste.opero.com.pt
+    handle @demo {
+        reverse_proxy 127.0.0.1:8001
+    }
+    handle {
+        reverse_proxy 127.0.0.1:8000
+    }
+}
+```
+
+Validar e reiniciar como na secção 6.4 (`caddy validate` com o `caddy.env` carregado, `systemctl restart caddy`).
+
+**f) Carregar os dados.** Como o utilizador `opero`, com o `.env.demo` carregado:
+
+```bash
+cd /srv/opero/app
+sudo -u opero bash -c 'set -a; . ./.env.demo; set +a; /srv/opero/venv/bin/python manage.py repor_demo'
+sudo systemctl restart opero-demo
+```
+
+O comando apaga tudo na base e volta a carregar o `demo` (Tasca da Esquina e Tasca da Ribeira, no grupo `teste`). Se não houver `OPERO_DEMO_PASSWORD`, imprime `Palavra-passe: ...`: guardar no cofre. Contas: `admin@tasca.pt`, `gerente@tasca.pt`, `stock@tasca.pt`, `marta@tasca.pt` e `dono@tasca.pt` (Admin do grupo). Se o comando falhar a meio, a base fica vazia ou a meio: corrigir a causa e repetir.
+
+**g) Repor mais tarde** (as vendas inventadas vão «do dia 1 do mês passado até ontem» e envelhecem): o mesmo comando do passo f e reiniciar o `opero-demo`.
+
+**h) A recusa.** O `repor_demo` **recusa** qualquer base cujo nome não acabe em `_demo`: se alguma vez se correr com o `.env` real, dá erro e não apaga nada. Mesmo assim, **nunca** o correr com o `.env` real carregado.
+
+### 8.2 Peco limpo em `peco.opero.com.pt`
+
+O Peco fica na base real (`opero`), **sem dados**: só mostra que o endereço já existe. No admin da plataforma (`https://opero.com.pt/admin/`):
+
+1. Criar o Grupo «Peco», com o endereço `peco` e «ativo» ligado.
+2. Criar as casas «Peco no Mercado» (`peco-no-mercado`) e «Peco no Foco» (`peco-no-foco`) nesse grupo.
+3. Mover a conta do TM para o grupo `peco`, como Admin do grupo (como no passo 3 da secção 8).
+4. Desativar o grupo `teste` que está na base real (está vazio; o endereço passou para a demonstração).
+
+Depois do passo 4, a página do endereço em `opero.com.pt/conta/endereco/` já **não encontra `teste`** (a pesquisa é na base real): quem vir a demonstração recebe o endereço direto, `https://teste.opero.com.pt/`.
+
+Não se importa nada nem se corre o `demo`. Quando houver SAF-T do Peco, importa-se aí (Vendas → Importar).
 
 Lembrar a regra: **cada cliente fica no endereço que escolher**, porque o tablet ativado e a PWA instalada ficam presos ao endereço. Confirmar o `subdomain` com o cliente antes de ativar os tablets.
 
@@ -504,6 +622,8 @@ sudo -u opero bash -c 'set -a; . ./.env; set +a
   /srv/opero/venv/bin/python manage.py collectstatic --noinput'
 sudo systemctl restart opero
 ```
+
+A demonstração usa o mesmo código: depois do `migrate` da base real, fazer o mesmo com o `.env.demo` (`sudo -u opero bash -c 'set -a; . ./.env.demo; set +a; /srv/opero/venv/bin/python manage.py migrate'`) e `sudo systemctl restart opero-demo`. O `collectstatic` e o `css` são comuns às duas.
 
 - **Marcar cada versão em produção com uma tag** (`git tag deploy-2026-12-20`), para saber a que voltar.
 - **Reverter** o código é trocar de tag e reiniciar. Reverter **migrações** não é automático: se uma migração nova já mexeu em dados, restaura-se o backup feito antes de migrar.
@@ -527,6 +647,8 @@ sudo systemctl restart opero
 - [ ] Ativar um tablet de teste e picar (entrada, pausa, saída).
 - [ ] O colaborador de teste entra na app a 375px e instala a PWA.
 - [ ] Importar um SAF-T pequeno (Vendas → Importar).
+- [ ] **[verificar]** A demonstração responde em `https://teste.opero.com.pt/` (base `opero_demo`, secção 8.1) e o `repor_demo` recusa a base `opero`.
+- [ ] **[verificar]** `https://peco.opero.com.pt/` mostra o ecrã de entrada e o grupo tem as duas casas sem dados (secção 8.2).
 - [x] Um backup corre pelo temporizador e **um restauro foi testado** (2026-12-17, secção 7.4). Falta ver a primeira corrida automática das 04:30.
 - [ ] O monitor avisa quando o serviço está em baixo (parar o `opero` um minuto e ver o aviso chegar).
 - [ ] O `.env` está guardado no cofre, fora da VPS. A chave privada dos backups já está (nota «Opero: chave privada dos backups (age)»).
