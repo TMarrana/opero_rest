@@ -110,3 +110,49 @@ def test_repor_demo_nao_imprime_a_palavra_passe_do_ambiente(db, base_de_demonstr
     saida = StringIO()
     call_command("repor_demo", stdout=saida)
     assert "palavra-de-teste-1" not in saida.getvalue()
+
+
+# --- achados da revisao final -----------------------------------------------
+
+
+def test_demo_publico_nao_faz_superutilizador_o_admin(db):
+    """Com um endereco (a demonstracao partilhada) o admin da Tasca nao e
+    superutilizador: quem recebe a palavra-passe nao pode mexer nos grupos."""
+    _demo(endereco="teste")
+    admin = User.objects.get(email="admin@tasca.pt")
+    assert not admin.is_superuser and not admin.is_staff
+
+
+def test_demo_de_desenvolvimento_mantem_o_admin_superutilizador(db):
+    _demo()
+    admin = User.objects.get(email="admin@tasca.pt")
+    assert admin.is_superuser and admin.is_staff
+
+
+def test_repor_demo_retira_o_superutilizador_de_uma_demo_antiga(db, base_de_demonstracao, monkeypatch):
+    monkeypatch.setenv("OPERO_DEMO_PASSWORD", "palavra-de-teste-1")
+    _demo()  # como no desenvolvimento: admin superutilizador
+    call_command("repor_demo", stdout=StringIO())
+    assert not User.objects.get(email="admin@tasca.pt").is_superuser
+
+
+def test_repor_demo_limpa_a_cache(db, base_de_demonstracao, monkeypatch):
+    from django.core.cache import cache
+
+    monkeypatch.setenv("OPERO_DEMO_PASSWORD", "palavra-de-teste-1")
+    cache.set("tentativas-falhadas", 5)
+    call_command("repor_demo", stdout=StringIO())
+    assert cache.get("tentativas-falhadas") is None
+
+
+@pytest.mark.parametrize("opcao", ["dbname", "service"])
+def test_repor_demo_recusa_opcoes_que_mudam_a_base(db, monkeypatch, opcao):
+    """Um `?dbname=opero` no DATABASE_URL sobrepoe-se ao NAME: a guarda tem de o ver."""
+    from django.db import connection
+
+    monkeypatch.setitem(connection.settings_dict, "NAME", "opero_demo")
+    monkeypatch.setitem(connection.settings_dict, "OPTIONS", {opcao: "opero"})
+    Organization.objects.create(name="Real")
+    with pytest.raises(CommandError, match=opcao):
+        call_command("repor_demo", stdout=StringIO())
+    assert Organization.objects.filter(name="Real").exists()

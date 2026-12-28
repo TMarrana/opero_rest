@@ -511,6 +511,7 @@ CREATE DATABASE opero_demo OWNER opero_demo ENCODING 'UTF8';
 
 ```ini
 DJANGO_SETTINGS_MODULE=config.settings.prod
+OPERO_ENV_FILE=/srv/opero/app/.env.demo
 DJANGO_SECRET_KEY=<outra, gerada como na secção 5.2: diferente da real>
 DATABASE_URL=postgres://opero_demo:<palavra-passe>@localhost:5432/opero_demo
 DJANGO_ALLOWED_HOSTS=teste.opero.com.pt
@@ -519,7 +520,10 @@ OPERO_BASE_DOMAIN=opero.com.pt
 OPERO_DEMO_PASSWORD=<palavra-passe das contas de demonstração, do cofre; opcional>
 ```
 
-O repositório é público: **a palavra-passe das contas não pode ser a `demo1234`** num endereço público. Com `OPERO_DEMO_PASSWORD` fica a que escolher; sem ela, o `repor_demo` gera uma e imprime-a uma vez (guardar no cofre).
+- **`OPERO_ENV_FILE` é obrigatório.** Sem ele a aplicação lê também o `/srv/opero/app/.env` **real**, e uma variável em falta ou com gralha no `.env.demo` (o `DATABASE_URL`, por exemplo) ligava a demonstração à base real sem avisar. Com ele, o `.env` real não se lê.
+- O `.env.demo` está no `.gitignore` (`.env.*`), mas não o copiar para sítio nenhum nem o `git add` à mão.
+- O repositório é público: **a palavra-passe das contas não pode ser a `demo1234`** num endereço público. Com `OPERO_DEMO_PASSWORD` fica a que escolher; sem ela, o `repor_demo` gera uma e imprime-a uma vez (guardar no cofre). **Só letras, números, `-` e `_`** (o ficheiro é lido pela shell: um `$`, `#`, `;` ou espaço muda a palavra-passe sem aviso). A gerada já cumpre isto.
+- Na demonstração o `admin@tasca.pt` **não é superutilizador** (a palavra-passe é partilhada): todas as contas são do grupo `teste`.
 
 **c) O esquema** (cria também a tabela da cache):
 
@@ -582,7 +586,7 @@ sudo -u opero bash -c 'set -a; . ./.env.demo; set +a; /srv/opero/venv/bin/python
 sudo systemctl restart opero-demo
 ```
 
-O comando apaga tudo na base e volta a carregar o `demo` (Tasca da Esquina e Tasca da Ribeira, no grupo `teste`). Se não houver `OPERO_DEMO_PASSWORD`, imprime `Palavra-passe: ...`: guardar no cofre. Contas: `admin@tasca.pt`, `gerente@tasca.pt`, `stock@tasca.pt`, `marta@tasca.pt` e `dono@tasca.pt` (Admin do grupo).
+O comando apaga tudo na base e volta a carregar o `demo` (Tasca da Esquina e Tasca da Ribeira, no grupo `teste`). Se não houver `OPERO_DEMO_PASSWORD`, imprime `Palavra-passe: ...`: guardar no cofre. Contas: `admin@tasca.pt`, `gerente@tasca.pt`, `stock@tasca.pt`, `marta@tasca.pt` e `dono@tasca.pt` (Admin do grupo). Se o comando falhar a meio, a base fica vazia ou a meio: corrigir a causa e repetir.
 
 **g) Repor mais tarde** (as vendas inventadas vão «do dia 1 do mês passado até ontem» e envelhecem): o mesmo comando do passo f e reiniciar o `opero-demo`.
 
@@ -596,6 +600,8 @@ O Peco fica na base real (`opero`), **sem dados**: só mostra que o endereço j�
 2. Criar as casas «Peco no Mercado» (`peco-no-mercado`) e «Peco no Foco» (`peco-no-foco`) nesse grupo.
 3. Mover a conta do TM para o grupo `peco`, como Admin do grupo (como no passo 3 da secção 8).
 4. Desativar o grupo `teste` que está na base real (está vazio; o endereço passou para a demonstração).
+
+Depois do passo 4, a página do endereço em `opero.com.pt/conta/endereco/` já **não encontra `teste`** (a pesquisa é na base real): quem vir a demonstração recebe o endereço direto, `https://teste.opero.com.pt/`.
 
 Não se importa nada nem se corre o `demo`. Quando houver SAF-T do Peco, importa-se aí (Vendas → Importar).
 

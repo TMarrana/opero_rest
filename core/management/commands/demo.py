@@ -55,7 +55,8 @@ class Command(BaseCommand):
         )
         parser.add_argument(
             "--password",
-            help="Palavra-passe das contas. Sem ela, a variável OPERO_DEMO_PASSWORD, e sem esta, demo1234.",
+            help="Palavra-passe das contas (fica visível no ps e no histórico da shell: prefira a variável "
+            "OPERO_DEMO_PASSWORD). Sem nenhuma, demo1234.",
         )
 
     def handle(self, *args, **options):
@@ -90,8 +91,9 @@ class Command(BaseCommand):
             return user
 
         admin = utilizador("admin@tasca.pt", User.Role.ADMIN, "Alice", "Torres")
-        admin.is_staff = True
-        admin.is_superuser = True
+        # Superutilizador so no desenvolvimento. Com um endereco (a demonstracao
+        # partilhada) quem tem a palavra-passe nao pode mexer nos grupos nem no admin.
+        admin.is_staff = admin.is_superuser = not self.endereco
         admin.save()
         gerente = utilizador("gerente@tasca.pt", User.Role.MANAGER, "Gustavo", "Reis")
         resp_stock = utilizador("stock@tasca.pt", User.Role.STOCK, "Rui", "Gomes")
@@ -197,7 +199,7 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS("Dados de demonstração prontos."))
         # A palavra-passe so se mostra se for a publica; uma escolhida nao vai para o terminal nem para o journal.
-        palavra = f"password {PASSWORD}" if self.password == PASSWORD else "palavra-passe definida por si"
+        palavra = f"password {PASSWORD}" if self.password == PASSWORD else "palavra-passe escolhida, não mostrada aqui"
         self.stdout.write(
             f"Contas ({palavra}): admin@tasca.pt, gerente@tasca.pt, stock@tasca.pt, marta@tasca.pt, "
             "dono@tasca.pt (Admin do grupo)"
